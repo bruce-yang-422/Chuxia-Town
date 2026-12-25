@@ -1,4 +1,4 @@
-import { clamp, gridToScreen, screenToGrid, TILE_W, TILE_H } from '../core/IsoMath.js';
+import { clamp, gridToScreen, screenToTerrainGrid, TILE_W, TILE_H } from '../core/IsoMath.js';
 import { CLASS_COLORS, PROP_FRAMES, VFX_FRAMES } from '../data/visuals.js';
 import TerrainPainter from './TerrainPainter.js';
 
@@ -13,35 +13,7 @@ const assetFps = { vfx_level_up: 10, vfx_enchant_fail: 12, vfx_stun: 9 };
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3.25;
 
-// Grip points are measured in each weapon PNG's 128 px source coordinates.
-const weaponArt = {
-  sword: { grip: [91, 30], axis: 2.34, size: 39, carry: 1.12, clip: 'slash', swing: [-1.87, 0.58] },
-  blade: { grip: [40, 90], axis: -0.79, size: 39, carry: 1.34, clip: 'slash', swing: [-1.38, 0.96] },
-  spear: { grip: [53, 75], axis: -0.80, size: 67, carry: -1.71, clip: 'thrust', swing: [-0.28, 0.09] },
-  halberd: { grip: [51, 77], axis: -0.75, size: 59, carry: -1.29, clip: 'thrust', swing: [-1.07, 0.29] },
-  bow: { grip: [51, 65], axis: -0.94, size: 43, carry: -0.92, clip: 'aim', swing: [-1.25, -1.15] },
-  crossbow: { grip: [73, 54], axis: 2.33, size: 34, carry: 0.65, clip: 'aim', swing: [0.20, 0.10] },
-  hidden: { grip: [78, 44], axis: 2.46, size: 16, carry: 1.09, clip: 'throw', swing: [-0.42, 0.33] },
-  staff: { grip: [50, 78], axis: -0.83, size: 59, carry: -1.67, clip: 'slash', swing: [-1.91, 0.79] },
-};
-
-const carryHand = {
-  male: {
-    se: [[-4, -23], [-8, -25], [-4, -23], [-11, -25], [-3, -23]],
-    ne: [[11, -23], [14, -34], [11, -23], [15, -34], [11, -23]],
-  },
-  female: {
-    se: [[-5, -22], [-7, -23], [-5, -22], [0, -22], [-5, -22]],
-    ne: [[7, -24], [12, -26], [7, -24], [11, -27], [7, -24]],
-  },
-};
-
-const femaleAttackHands = {
-  se: { slash: [[-6, -45], [17, -22]], thrust: [[4, -26], [21, -22]],
-    aim: [[20, -38], [20, -39]], throw: [[-5, -24], [25, -36]] },
-  ne: { slash: [[0, -46], [21, -23]], thrust: [[10, -23], [24, -24]],
-    aim: [[20, -40], [21, -40]], throw: [[-2, -25], [24, -40]] },
-};
+const noviceAttackSprite = { spear: 'pole', hidden: 'throw', unarmed: 'cast' };
 
 function byDepth(a, b) {
   return (a.entity.x + a.entity.y) - (b.entity.x + b.entity.y) || a.layer - b.layer ||
@@ -54,10 +26,11 @@ export class Renderer {
   zoom = null;
   manualZoom = false;
 
-  constructor(canvas, { assets, camera } = {}) {
+  constructor(canvas, { assets, camera, map } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.assets = assets;
+    this.map = map;
     this.terrain = new TerrainPainter(this.ctx, assets);
     this.camera = camera;
     this.resize(canvas.clientWidth || canvas.width, canvas.clientHeight || canvas.height);
@@ -86,8 +59,12 @@ export class Renderer {
   }
 
   get viewport() { return this.camera ?? { x: 0, y: 0 }; }
-  toScreen(entity) { return gridToScreen(entity.x, entity.y, this.viewport); }
-  toGrid(x, y) { return screenToGrid(x, y, this.viewport); }
+  toScreen(entity) {
+    const point = gridToScreen(entity.x, entity.y, this.viewport);
+    point.y -= this.map?.heightAt?.(entity.x, entity.y) ?? 0;
+    return point;
+  }
+  toGrid(x, y) { return screenToTerrainGrid(x, y, this.viewport, this.map); }
   pointerToGrid(x, y) { return this.toGrid(x / this.zoom, y / this.zoom); }
   inView(point, xPad = 0, yPad = xPad) {
     return point.x >= -xPad && point.x <= this.width + xPad && point.y >= -yPad && point.y <= this.height + yPad;
@@ -253,26 +230,18 @@ export class Renderer {
     const id = entity.displaySprite ?? entity.spriteId;
     const opts = { ...point, dir: entity.direction, anim: entity.animation, time: entity.animationTime };
     const novice = kind === 'player' && entity.classId === 'novice' && id === entity.spriteId;
-    const baseDirection = entity.direction === 'ne' || entity.direction === 'nw' ? 'ne' : 'se';
-    const weapon = novice ? entity.weapon : null;
-    const weaponType = weapon?.id === 'eq_wpn_crossbow' ? 'crossbow' : weapon?.weaponType;
-    const art = weaponArt[weaponType];
     const pose = kind === 'player' && entity.attackPose;
-    if (pose && entity.animation === 'attack') {
+    if (pose && opts.anim === 'attack') {
       const progress = entity.animationTime / pose.duration;
-      const action = { spear: 'pole', hidden: 'throw', unarmed: 'cast' }[pose.style] ?? pose.style;
+      const action = noviceAttackSprite[pose.style] ?? pose.style;
       if (id === 'char_novice' && this.assets?.drawSprite(this.ctx, id + '_' + action,
         { ...opts, anim: 'attack', progress })) return;
       if (id === 'char_novice_female') {
-        const armed = pose.style !== 'cast' && pose.style !== 'unarmed' && art && pose.weaponId === weapon?.id;
-        const clip = armed ? art.clip : 'throw';
-        if (this.assets?.drawSprite(this.ctx, id + '_combat', { ...opts, anim: clip, progress })) {
-          const frame = progress < 0.5 ? 0 : 1;
-          if (armed && !(weaponType === 'hidden' && frame === 1)) {
-            const hand = femaleAttackHands[baseDirection][clip][frame];
-            const angle = art.swing[frame] - (baseDirection === 'ne' ? 0.4 : 0);
-            this.drawHeldWeapon(weapon, art, point, entity.direction, hand, angle);
-          }
+        const casting = pose.style === 'cast' || pose.style === 'unarmed';
+        const sprite = id + (casting ? '_combat' : '_armed');
+        const anim = casting ? 'throw' : pose.style + '_attack';
+        const painted = this.assets?.drawSprite(this.ctx, sprite, { ...opts, anim, progress });
+        if (painted || (!casting && this.drawArmedStep(sprite, pose.style, opts, progress))) {
           this.drawAttackGesture(entity, point, pose.style, progress);
           return;
         }
@@ -281,26 +250,21 @@ export class Renderer {
       this.drawAttackGesture(entity, point, pose.style, progress);
       return;
     }
-    if (!this.assets?.drawSprite(this.ctx, id, opts)) this.fallbackActor(entity, point, kind);
-    if (art && (entity.animation === 'idle' || entity.animation === 'walk')) {
-      const frame = entity.animation === 'walk' ? 1 + Math.floor(entity.animationTime * 8) % 4 : 0;
-      const hand = carryHand[entity.gender][baseDirection][frame];
-      this.drawHeldWeapon(weapon, art, point, entity.direction, hand, art.carry);
+    if (novice && entity.weapon && (opts.anim === 'idle' || opts.anim === 'walk')) {
+      const anim = entity.weapon.id === 'eq_wpn_crossbow' ? 'crossbow' : entity.weapon.weaponType;
+      const progress = opts.anim === 'idle' ? 0 : undefined;
+      if (this.assets?.drawSprite(this.ctx, id + '_armed', { ...opts, anim, progress })) return;
     }
+    if (!this.assets?.drawSprite(this.ctx, id, opts)) this.fallbackActor(entity, point, kind);
   }
 
-  drawHeldWeapon(weapon, art, point, direction, [handX, handY], angle) {
-    const image = this.assets?.getImage('icons', weapon.id);
-    if (!image) return;
-    const sign = direction === 'nw' || direction === 'sw' ? -1 : 1;
-    const { grip: [gripX, gripY], axis } = weapon.id === 'eq_wpn_damascus' ? weaponArt.sword : art;
-    const scale = art.size / 128;
-    this.ctx.save();
-    this.ctx.translate(Math.round(point.x) + sign * handX, Math.round(point.y) + handY);
-    this.ctx.scale(sign, 1);
-    this.ctx.rotate(angle - axis);
-    this.ctx.drawImage(image, -gripX * scale, -gripY * scale, art.size, art.size);
-    this.ctx.restore();
+  drawArmedStep(sprite, anim, opts, progress) {
+    const thrust = anim === 'spear' || anim === 'halberd';
+    const advance = Math.sin(Math.PI * clamp(progress, 0, 1)) * (thrust ? 8 : 5);
+    const west = opts.dir === 'sw' || opts.dir === 'nw';
+    const north = opts.dir === 'ne' || opts.dir === 'nw';
+    return this.assets?.drawSprite(this.ctx, sprite, { ...opts, anim, progress,
+      x: opts.x + (west ? -advance : advance), y: opts.y + (north ? -advance : advance) / 2 });
   }
 
   drawAttackGesture(entity, { x, y }, style, progress) {
@@ -353,14 +317,21 @@ export class Renderer {
 
   drawMarker(marker, hover) {
     if (hover?.kind === 'ground') {
-      const { x, y } = this.toScreen(hover);
-      this.diamond(x, y, 30, 15, null, 'rgba(255,255,255,0.18)');
+      this.drawGroundDiamond(hover, 30 / TILE_W, 'rgba(255,255,255,0.18)');
     }
     if (!marker) return;
-    const { x, y } = this.toScreen(marker);
     const fade = 1 - marker.age / marker.duration;
     const width = 16 + (1 - fade) * 17;
-    this.diamond(x, y, width, width / 2, null, 'rgba(123,240,131,' + fade + ')');
+    this.drawGroundDiamond(marker, width / TILE_W, 'rgba(123,240,131,' + fade + ')');
+  }
+
+  drawGroundDiamond(center, radius, stroke) {
+    const corners = [[-radius, -radius], [radius, -radius], [radius, radius], [-radius, radius]];
+    const points = corners.map(([dx, dy]) => {
+      const { x, y } = this.toScreen({ x: center.x + dx, y: center.y + dy });
+      return [x, y];
+    });
+    this.polygon(points, null, stroke);
   }
 
   drawWarning(skill) {

@@ -1747,6 +1747,158 @@
         }
       }
     },
+    "char_novice_armed": {
+      "format": "png",
+      "frameW": 92,
+      "frameH": 76,
+      "pivot": [
+        46,
+        63
+      ],
+      "pixelRatio": 4,
+      "directions": {
+        "se": "assets/characters/char_novice_armed_se.png",
+        "ne": "assets/characters/char_novice_armed_ne.png"
+      },
+      "animations": {
+        "sword": {
+          "row": 0,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "blade": {
+          "row": 1,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "spear": {
+          "row": 2,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "halberd": {
+          "row": 3,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "bow": {
+          "row": 4,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "crossbow": {
+          "row": 5,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "hidden": {
+          "row": 6,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "staff": {
+          "row": 7,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        }
+      }
+    },
+    "char_novice_female_armed": {
+      "format": "png",
+      "frameW": 92,
+      "frameH": 76,
+      "pivot": [
+        46,
+        63
+      ],
+      "pixelRatio": 4,
+      "directions": {
+        "se": "assets/characters/char_novice_female_armed_se.png",
+        "ne": "assets/characters/char_novice_female_armed_ne.png"
+      },
+      "animations": {
+        "sword": {
+          "row": 0,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "blade": {
+          "row": 1,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "spear": {
+          "row": 2,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "halberd": {
+          "row": 3,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "bow": {
+          "row": 4,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "crossbow": {
+          "row": 5,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "hidden": {
+          "row": 6,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "staff": {
+          "row": 7,
+          "frames": 2,
+          "fps": 5,
+          "loop": true
+        },
+        "bow_attack": {
+          "row": 8,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "crossbow_attack": {
+          "row": 9,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "hidden_attack": {
+          "row": 10,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "staff_attack": {
+          "row": 11,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
     "char_novice_sword": {
       "format": "png",
       "frameW": 92,

@@ -34,9 +34,10 @@ export class GameWorld {
   constructor({ bus, assets, canvas, camera = new Camera(), map = MAP, random = Math.random,
     storage, saveManager } = {}) {
     Object.assign(this, { bus, assets, camera, map, random });
+    if (camera) camera.heightAt = map.heightAt;
     this.saveManager = saveManager ?? new SaveManager(bus, storage);
     this.audio = new AudioSynth(bus);
-    this.renderer = canvas ? new Renderer(canvas, { assets, camera }) : null;
+    this.renderer = canvas ? new Renderer(canvas, { assets, camera, map }) : null;
     this.combat = new CombatSystem(this);
     this.quests = new QuestSystem(this);
     this.inventory = new InventorySystem(this);

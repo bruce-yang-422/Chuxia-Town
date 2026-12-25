@@ -16,6 +16,8 @@ const gardenBeds = [
   { minX: 27, minY: 19, maxX: 30, maxY: 23 },
   { minX: 27, minY: 40, maxX: 30, maxY: 46 },
   { minX: 37, minY: 42, maxX: 41, maxY: 46 },
+  { minX: 36, minY: 21, maxX: 40, maxY: 26 },
+  { minX: 35, minY: 36, maxX: 39, maxY: 40 },
 ];
 export const VILLAGE_SPAWN = Object.freeze({ x: 32, y: 33 });
 export const TOAD_LANDING = Object.freeze({ x: 30, y: 10 });
@@ -111,6 +113,17 @@ const roadSegments = routes.flatMap(path => path.slice(1).map((end, i) => [path[
 const ponds = [[0, 57, 9, 6], [82, 73, 9, 8], [78, 9, 6, 4], [-22, 65, 6, 4],
   [68, -22, 8, 5], [15, 97, 8, 4]];
 
+const hills = [
+  [52, 24, 15, 19, 74], [56, 48, 14, 16, 57], [79, 28, 20, 14, 67],
+  [32, 7, 18, 19, 62], [15, 21, 15, 19, 63], [4, 36, 17, 15, -34],
+  [17, 58, 14, 15, 49], [45, 62, 14, 14, 43], [38, 77, 22, 18, -25],
+  [21, 83, 20, 12, 41], [-12, 14, 20, 24, 82], [68, -8, 24, 18, 71],
+];
+const gardenHills = [
+  [28.5, 20.8, 1.9, 2.3, 8], [28.5, 43, 1.9, 3.3, 11], [39, 44, 2.4, 2.4, 12],
+  [38, 23.5, 2.4, 2.8, 15], [37, 38, 2.4, 2.4, 14],
+];
+
 function noise(x, y, seed = 0) {
   let n = Math.imul(x + 131, 0x165667b1) ^ Math.imul(y - 107, 0x27d4eb2d) ^ Math.imul(seed, 0x9e3779b1);
   n = Math.imul(n ^ (n >>> 15), 0x85ebca6b);
@@ -143,6 +156,33 @@ function waterDistance(x, y) {
     return (radial - 1) * Math.min(width, height) + 0.55 * Math.sin(x * 0.55 + y * 0.33) +
       0.62 * Math.cos(y * 0.76 - x * 0.29);
   }));
+}
+
+function smoothstep(t) {
+  t = Math.max(0, Math.min(1, t));
+  return t * t * (3 - 2 * t);
+}
+
+function relief(x, y, formations) {
+  let rise = 0;
+  for (const [cx, cy, rx, ry, amount] of formations) {
+    const radius = Math.hypot((x - cx) / rx, (y - cy) / ry);
+    if (radius < 1) rise += (1 - smoothstep(radius)) * amount;
+  }
+  return rise;
+}
+
+function vertexHeight(gridX, gridY) {
+  const x = gridX - 0.5;
+  const y = gridY - 0.5;
+  const wall = Math.min(distanceFrom(VILLAGE_BOUNDS, x, y), distanceFrom(TRAINING_BOUNDS, x, y));
+  if (wall <= 0.75) return relief(x, y, gardenHills);
+  const folds = 13 * Math.sin(x * 0.12 + y * 0.07) * Math.cos(y * 0.15) + 6 * Math.sin(y * 0.23 - x * 0.09);
+  const rim = 45 * smoothstep(1 - rimDepth(x, y) / 14);
+  const height = Math.max(-45, Math.min(128, relief(x, y, hills) + folds + rim));
+  const shore = smoothstep((waterDistance(x, y) - 1) / 9);
+  const lakebed = -25 + (height + 25) * shore;
+  return lakebed * smoothstep((wall - 0.75) / 7);
 }
 
 function sceneryTile(x, y, distance = rimDepth(x, y)) {
@@ -178,6 +218,7 @@ function terrainCell(x, y) {
 
 const index = (x, y) => (x - MIN) + (y - MIN) * MAP_SIZE;
 const adjacent = [[-1, 0], [0, -1], [1, 0], [0, 1]];
+const VERTEX_SIZE = MAP_SIZE + 1;
 
 function blockIsolatedCells(cells, getTile) {
   const reached = new Set();
@@ -202,6 +243,22 @@ function createMap() {
   const anchors = [...SPAWNS, ...Object.values(NPCS), VILLAGE_SPAWN, { x: 32, y: 32 }, MINE_ENTRY, TOAD_LANDING, TOAD_CAVE];
   const cells = Array.from({ length: MAP_SIZE ** 2 }, (_, i) =>
     terrainCell(MIN + i % MAP_SIZE, MIN + Math.floor(i / MAP_SIZE)));
+  const heights = Float32Array.from({ length: VERTEX_SIZE ** 2 }, (_, i) =>
+    vertexHeight(MIN + i % VERTEX_SIZE, MIN + Math.floor(i / VERTEX_SIZE)));
+
+  function heightVertex(x, y) {
+    if (x < MIN || y < MIN || x > MAX + 1 || y > MAX + 1) return vertexHeight(x, y);
+    return heights[x - MIN + (y - MIN) * VERTEX_SIZE];
+  }
+
+  // Match the split used by the terrain renderer along the east-west line of each diamond.
+  function heightAt(x, y) {
+    const gridX = Math.floor(x + 0.5), gridY = Math.floor(y + 0.5);
+    const u = x + 0.5 - gridX, v = y + 0.5 - gridY;
+    const east = heightVertex(gridX + 1, gridY), west = heightVertex(gridX, gridY + 1);
+    if (u + v <= 1) return (1 - u - v) * heightVertex(gridX, gridY) + u * east + v * west;
+    return (u + v - 1) * heightVertex(gridX + 1, gridY + 1) + (1 - v) * east + (1 - u) * west;
+  }
 
   function getTile(x, y) {
     if (!Number.isInteger(x) || !Number.isInteger(y) || x < MIN || y < MIN || x > MAX || y > MAX) return null;
@@ -277,7 +334,18 @@ function createMap() {
     ['prop_tree_pine_03', 45, 28], ['prop_tree_birch_01', 29, 43],
     ['prop_tree_oak_02', 40, 45], ['prop_fern_01', 20, 30],
     ['prop_thicket_01', 29, 21], ['prop_thicket_01', 38, 45],
+    ['prop_tree_oak_04', 38, 24], ['prop_fern_01', 37, 22],
+    ['prop_tree_birch_01', 36, 38], ['prop_thicket_01', 38, 39],
   ]) prop(asset, x, y, asset.includes('tree'));
+
+  for (const [variant, x, y, scale, mirrored] of [
+    [0, 28, 13, 1.1, false], [1, 26, 14, 0.86, true], [1, 36, 13, 1.05, false],
+    [0, 51, 26, 1.12, false], [1, 51, 29, 1.05, true], [0, 51, 43, 1.06, true],
+    [1, 54, 45, 0.92, false], [0, 14, 24, 1.05, false], [1, 12, 25, 0.9, true],
+    [0, 21, 62, 0.92, true], [1, 23, 67, 0.83, false], [1, 45, 61, 0.95, true],
+  ]) {
+    if (!getTile(x, y).road && !reserved.has(index(x, y))) prop(cliffs[variant], x, y, true, { scale, mirrored });
+  }
 
   for (const [x, y] of [[30, 19], [35, 19], [25, 7], [30, 46], [35, 46], [19, 30],
     [19, 35], [46, 30], [46, 35], [26, 50], [41, 50], [30, 62], [35, 62], [27, 67],
@@ -287,6 +355,10 @@ function createMap() {
 
   for (const cell of cells) {
     const { x, y, zone } = cell;
+    const rise = Math.abs(heightVertex(x + 1, y + 1) - heightVertex(x, y)) +
+      Math.abs(heightVertex(x + 1, y) - heightVertex(x, y + 1));
+    if (rise >= 17 && zone.zoneType !== 'safe' && !cell.road && !cell.shore &&
+        cell.surface !== 'tile_water_01') cell.tileId = cell.surface = 'tile_rock_02';
     const key = index(x, y);
     if (zone.zoneType === 'safe' || reserved.has(key) || occupied.has(key) || isBossArea(x, y)) continue;
     const edge = rimDepth(x, y);
@@ -333,7 +405,8 @@ function createMap() {
   return {
     width: MAP_SIZE, height: MAP_SIZE, ...MAP_BOUNDS, cells, props, spawns: SPAWNS,
     village: VILLAGE_BOUNDS, training: TRAINING_BOUNDS,
-    getTile, getZone, sceneryTile, isWildEncounterTile,
+    getTile, getZone, sceneryTile, isWildEncounterTile, heightVertex, heightAt,
+    heightRange: { min: -45, max: 128 },
     isWalkable(x, y) { return getTile(x, y)?.blocked === false; },
   };
 }

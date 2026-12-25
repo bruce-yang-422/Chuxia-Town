@@ -28,7 +28,8 @@ export class Camera {
     const position = tileCenter(target.x, target.y);
     const blend = immediate || !this.initialized ? 1 : 1 - Math.exp(-12 * dt);
     this.offsetX += (position.x - this.width / 2 - this.offsetX) * blend;
-    this.offsetY += (position.y - this.height / 2 - this.offsetY) * blend;
+    const elevation = this.heightAt?.(target.x, target.y) ?? 0;
+    this.offsetY += (position.y - elevation - this.height / 2 - this.offsetY) * blend;
     this.initialized = true;
   }
 

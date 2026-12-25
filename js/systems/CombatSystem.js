@@ -42,7 +42,7 @@ export class CombatSystem {
     const player = this.world.player;
     if (style === 'bow' && player.weapon?.id === 'eq_wpn_crossbow') style = 'crossbow';
     const duration = Math.min(ATTACK_DURATIONS[style] ?? 0.4, limit);
-    player.attackPose = { style, duration, weaponId: player.weapon?.id };
+    player.attackPose = { style, duration };
     player.animate('attack', duration);
   }
 

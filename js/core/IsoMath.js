@@ -25,6 +25,24 @@ export function screenToGrid(sx, sy, camera = { x: 0, y: 0 }) {
   return worldToGrid(sx + camera.x, sy + camera.y);
 }
 
+export function screenToTerrainGrid(sx, sy, camera, map) {
+  if (!map?.heightRange || !map.heightAt) return screenToGrid(sx, sy, camera);
+  const worldX = sx + camera.x;
+  const screenY = sy + camera.y;
+  const diagonal = worldX / TILE_W;
+  // Heights change along the same projected column without moving its screen X.
+  let lower = screenY + map.heightRange.min;
+  let upper = screenY + map.heightRange.max;
+  for (let i = 0; i < 17; i++) {
+    const sample = (lower + upper) / 2;
+    const axis = sample / TILE_H - 0.5;
+    const visibleY = sample - map.heightAt(axis + diagonal, axis - diagonal);
+    if (visibleY < screenY) lower = sample;
+    else upper = sample;
+  }
+  return worldToGrid(worldX, (lower + upper) / 2);
+}
+
 export function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }

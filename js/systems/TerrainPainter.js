@@ -1,4 +1,4 @@
-import { TILE_W, TILE_H } from '../core/IsoMath.js';
+import { clamp, gridToScreen, screenToGrid, TILE_W, TILE_H } from '../core/IsoMath.js';
 import { TILE_COLORS } from '../data/visuals.js';
 
 const WATER = 'tile_water_01';
@@ -61,13 +61,13 @@ export class TerrainPainter {
     return canvas;
   }
 
-  stamp(tile, phase) {
+  stamp(tile, phase, light = 0) {
     const { tileId, edges, shade = 0 } = tile;
-    if (!edges && !shade) return this.texture(tileId, phase);
+    if (!edges && !shade && !light) return this.texture(tileId, phase);
     const waterPhase = tileId === WATER || edges?.includes(WATER) ? phase : 0;
-    const key = [tileId, ...(edges ?? []), shade, waterPhase].join('|');
+    const key = [tileId, ...(edges ?? []), shade, light, waterPhase].join('|');
     if (this.stamps.has(key)) return this.stamps.get(key);
-    if (this.stamps.size >= 192) this.stamps.delete(this.stamps.keys().next().value);
+    if (this.stamps.size >= 256) this.stamps.delete(this.stamps.keys().next().value);
     const canvas = this.makeCanvas();
     const ctx = canvas.getContext('2d');
     ctx.drawImage(this.texture(tileId, phase), 0, 0);
@@ -81,9 +81,10 @@ export class TerrainPainter {
       blend.globalCompositeOperation = 'source-over';
       ctx.drawImage(this.blend, 0, 0);
     });
-    if (shade) {
+    if (shade || light) {
       ctx.globalCompositeOperation = 'source-atop';
-      ctx.fillStyle = 'rgba(21,34,31,' + SHADE[shade] + ')';
+      ctx.fillStyle = light > 0 ?
+        'rgba(226,204,155,' + light * 0.042 + ')' : 'rgba(21,29,28,' + (SHADE[shade] - light * 0.058) + ')';
       ctx.fillRect(0, 0, PIXEL_W, PIXEL_H);
     }
     this.stamps.set(key, canvas);
@@ -91,8 +92,11 @@ export class TerrainPainter {
   }
 
   draw(map, viewport, time) {
-    const corners = [viewport.toGrid(0, 0), viewport.toGrid(viewport.width, 0),
-      viewport.toGrid(0, viewport.height), viewport.toGrid(viewport.width, viewport.height)];
+    const camera = viewport.viewport;
+    const near = map.heightRange?.min ?? 0;
+    const far = viewport.height + (map.heightRange?.max ?? 0);
+    const corners = [screenToGrid(0, near, camera), screenToGrid(viewport.width, near, camera),
+      screenToGrid(0, far, camera), screenToGrid(viewport.width, far, camera)];
     const xMin = Math.min(...corners.map(point => point.x)) - 1;
     const yMin = Math.min(...corners.map(point => point.y)) - 1;
     const xMax = Math.max(...corners.map(point => point.x)) + 1;
@@ -100,23 +104,55 @@ export class TerrainPainter {
     const phase = Math.floor(time * 2) % 2;
     const halfW = TILE_W / 2;
     const halfH = TILE_H / 2;
-    const origin = viewport.toScreen({ x: xMin, y: yMin });
+    const origin = gridToScreen(xMin, yMin, camera);
 
     for (let y = yMin; y <= yMax; y++) {
       const rowX = Math.round(origin.x - (y - yMin) * halfW);
       const rowY = Math.round(origin.y + (y - yMin) * halfH);
       const first = Math.max(xMin, xMin + Math.ceil((-halfW - rowX) / halfW),
-        xMin + Math.ceil((-halfH - rowY) / halfH));
+        xMin + Math.ceil((near - halfH - rowY) / halfH));
       const last = Math.min(xMax, xMin + Math.floor((viewport.width + halfW - rowX) / halfW),
-        xMin + Math.floor((viewport.height + halfH - rowY) / halfH));
+        xMin + Math.floor((far + halfH - rowY) / halfH));
       for (let x = first; x <= last; x++) {
         const tile = map.getTile(x, y) ?? map.sceneryTile?.(x, y);
         if (!tile) continue;
         const dx = rowX + (x - xMin) * halfW - halfW;
         const dy = rowY + (x - xMin) * halfH - halfH;
-        this.ctx.drawImage(this.stamp(tile, phase), dx, dy, TILE_W, TILE_H);
+        this.drawTile(map, tile, dx, dy, phase);
       }
     }
+  }
+
+  drawTile(map, tile, x, y, phase) {
+    const gx = tile.x, gy = tile.y;
+    const top = map.heightVertex?.(gx, gy) ?? 0;
+    const east = map.heightVertex?.(gx + 1, gy) ?? 0;
+    const bottom = map.heightVertex?.(gx + 1, gy + 1) ?? 0;
+    const west = map.heightVertex?.(gx, gy + 1) ?? 0;
+    const light = clamp(Math.round((west - east) * 0.31 + (top - bottom) * 0.12), -4, 4);
+    const stamp = this.stamp(tile, phase, light);
+    if (top === east && top === bottom && top === west) {
+      this.ctx.drawImage(stamp, x, y - top, TILE_W, TILE_H);
+      return;
+    }
+
+    const center = (east + west) / 2;
+    const shear = (west - east) / TILE_W;
+    const half = TILE_H / 2;
+    const dx = x, dy = y - shear * TILE_W / 2;
+    this.drawHalf(stamp, dx, dy - top, shear, 1 + (top - center) / half, 0, half + 0.1);
+    this.drawHalf(stamp, dx, dy + bottom - 2 * center, shear, 1 + (center - bottom) / half, half - 0.1, half + 0.1);
+  }
+
+  drawHalf(stamp, x, y, shear, scale, clipY, clipHeight) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.transform(1, shear, 0, scale, x, y);
+    ctx.beginPath();
+    ctx.rect(0, clipY, TILE_W, clipHeight);
+    ctx.clip();
+    ctx.drawImage(stamp, 0, 0, TILE_W, TILE_H);
+    ctx.restore();
   }
 }
 
