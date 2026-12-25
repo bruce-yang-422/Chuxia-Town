@@ -1,6 +1,7 @@
 // 全螢幕彈窗：標題創角、死亡、通關、操作說明、系統選單與通用確認框。
 
 import { h, button, fmt, fmtDuration, icon } from './dom.js';
+import { CHARACTER_GENDERS, getAvatarId } from '../data/classes.js';
 
 const DEFAULT_NAME = '初霞散修';
 const MAX_NAME = 12;
@@ -118,11 +119,11 @@ export class ModalUI {
     else content.replaceChildren(this.#createPanel(info));
   }
 
-  #portrait(classId) {
-    const src = this.#ui.assets.getSrc('ui', `ui_portrait_${classId}`);
+  #portrait(classId, gender, decorative = false) {
+    const src = this.#ui.assets.getSrc('ui', `ui_portrait_${getAvatarId(classId, gender)}`);
     const name = this.#ui.data.classes.get(classId)?.name ?? '';
-    return h('div', { class: 'portrait' }, src
-      ? h('img', { src, alt: name })
+    return h('div', { class: 'portrait', 'aria-hidden': decorative ? 'true' : null }, src
+      ? h('img', { src, alt: decorative ? '' : name })
       : h('span', { class: `portrait-fallback class-${classId}`, text: name.slice(0, 1) }));
   }
 
@@ -134,7 +135,7 @@ export class ModalUI {
       else message.textContent = '無法讀取這份存檔，請建立新角色。';
     };
     return h('div', { class: 'lineage-panel save-card' },
-      h('div', { class: 'save-summary' }, this.#portrait(summary.classId),
+      h('div', { class: 'save-summary' }, this.#portrait(summary.classId, summary.gender),
         h('div', {},
           h('strong', { class: 'text-gold', text: summary.name }),
           h('div', { text: `${this.#ui.data.classes.get(summary.classId)?.name ?? ''}　${summary.realm} Lv.${summary.level}` }),
@@ -148,9 +149,14 @@ export class ModalUI {
 
   #createPanel({ status }, onBack = null) {
     const input = h('input', { type: 'text', maxlength: MAX_NAME, value: DEFAULT_NAME, id: 'char-name', autocomplete: 'off' });
+    const genderOptions = Object.entries(CHARACTER_GENDERS).map(([gender, label]) =>
+      h('label', { class: 'gender-option' },
+        h('input', { type: 'radio', name: 'gender', value: gender, checked: gender === 'male' }),
+        this.#portrait('novice', gender, true), h('span', { text: label })));
     const submit = async (e) => {
       e.preventDefault();
       const name = input.value.trim() || DEFAULT_NAME;
+      const gender = new FormData(e.currentTarget).get('gender');
       if (status === 'ok') {
         const { ok } = await this.confirm({
           id: 'overwrite', title: '覆蓋舊存檔', danger: true, okText: '覆蓋並開始',
@@ -158,12 +164,14 @@ export class ModalUI {
         });
         if (!ok) return;
       }
-      this.#ui.session.start({ isNew: true, player: this.#ui.world.newGame({ name }) });
+      this.#ui.session.start({ isNew: true, player: this.#ui.world.newGame({ name, gender }) });
     };
 
     return h('form', { class: 'lineage-panel create-panel', onSubmit: submit },
       status === 'corrupt' && h('p', { class: 'notice', text: '先前的存檔無法讀取，已保留一份備份。請建立新角色繼續冒險。' }),
       h('div', { class: 'name-row' }, h('label', { for: 'char-name', text: '道號' }), input),
+      h('fieldset', { class: 'gender-picker' },
+        h('legend', { text: '性別' }), h('div', { class: 'gender-options' }, genderOptions)),
       h('p', { class: 'novice-note', text: '外門弟子，先試試各種兵器，離鎮後再拜師。' }),
       h('div', { class: 'button-row center' },
         h('button', { type: 'submit', class: 'lineage-btn primary large', text: '踏入初霞鎮' }),

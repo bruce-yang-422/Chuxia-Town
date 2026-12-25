@@ -1,1 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><defs><radialGradient id="ui_cursor_blocked_r" cx="35%" cy="35%" r="65%"><stop offset="0%" stop-color="#ff7a7a"/><stop offset="60%" stop-color="#b91c1c"/><stop offset="100%" stop-color="#5c0a0a"/></radialGradient></defs><g stroke="#14161b" stroke-width="1.2"><path fill-rule="evenodd" d="M16 3a13 13 0 1 0 0 26 13 13 0 0 0 0-26zm0 4.2a8.8 8.8 0 0 1 7.2 13.8L11 8.8A8.7 8.7 0 0 1 16 7.2zm-7.2 3.8L21 23.2A8.8 8.8 0 0 1 8.8 11z" fill="url(#ui_cursor_blocked_r)"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <radialGradient id="ui_cursor_blocked_seal" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#f28479"/>
+      <stop offset="55%" stop-color="#b82824"/>
+      <stop offset="100%" stop-color="#590c0b"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#1a0b0b" stroke-width="1.2" stroke-linejoin="round">
+    <polygon points="10.5,3 21.5,3 29,10.5 29,21.5 21.5,29 10.5,29 3,21.5 3,10.5" fill="url(#ui_cursor_blocked_seal)"/>
+    <polygon points="11.8,6 20.2,6 26,11.8 26,20.2 20.2,26 11.8,26 6,20.2 6,11.8" fill="#1b1212" opacity="0.65"/>
+    <path d="M10.5 10.5l11 11M21.5 10.5l-11 11" stroke="#f5d896" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+</svg>

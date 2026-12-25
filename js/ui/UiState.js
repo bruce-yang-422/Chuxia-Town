@@ -21,6 +21,7 @@ export class UiState {
   reset() {
     this.name = '';
     this.classId = '';
+    this.gender = '';
     this.freeStatPoints = 0;
     this.vitals = {};
     this.zone = null;
@@ -39,6 +40,7 @@ export class UiState {
     this.reset();
     this.name = player.name;
     this.classId = player.classId;
+    this.gender = player.gender;
     this.freeStatPoints = player.freeStatPoints;
   }
 

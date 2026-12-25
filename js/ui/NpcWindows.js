@@ -33,7 +33,7 @@ function guideFor(level) {
 
 export class NpcWindow extends FloatingWindow {
   constructor(ui) {
-    super(ui, { id: 'npc', title: '對話', width: 420, position: centerLeft });
+    super(ui, { id: 'npc', title: '對話', width: 520, position: centerLeft });
     this.lineEl = h('p', { class: 'npc-line' });
     this.stateEl = h('p', { class: 'num' });
     this.poisonEl = h('p', {});
@@ -61,7 +61,7 @@ export class NpcWindow extends FloatingWindow {
 
 export class QuestNpcWindow extends FloatingWindow {
   constructor(ui) {
-    super(ui, { id: 'quest-npc', title: '對話', width: 420, position: centerLeft });
+    super(ui, { id: 'quest-npc', title: '對話', width: 540, position: centerLeft });
   }
 
   setNpc(payload) { this.payload = payload; }
@@ -137,7 +137,7 @@ export class ShopWindow extends FloatingWindow {
   #buyRows = [];
 
   constructor(ui) {
-    super(ui, { id: 'shop', title: '商店', width: 420, position: centerLeft });
+    super(ui, { id: 'shop', title: '商店', width: 540, position: centerLeft });
     this.lineEl = h('p', { class: 'npc-line' });
     this.list = h('div', { class: 'shop-list' });
     this.tabs = tabs(['購買商品', '出售儲物袋物品'], (index) => {
@@ -231,7 +231,7 @@ export class MonolithWindow extends FloatingWindow {
   #tab = 0;
 
   constructor(ui) {
-    super(ui, { id: 'monolith', title: '問道碑', width: 460, position: centerLeft });
+    super(ui, { id: 'monolith', title: '問道碑', width: 580, position: centerLeft });
     this.lineEl = h('p', { class: 'npc-line' });
     this.content = h('div', { class: 'monolith-content' });
     this.tabs = tabs(['存檔管理', '冒險戰績', '初霞鎮圖鑑'], (index) => {

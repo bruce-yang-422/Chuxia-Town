@@ -457,30 +457,23 @@ export class MusicSynth {
   #reverbIn = null;
   #noiseBuffer = null;
 
-  #active = null; // { id, track, gainNode, step, nextTime, finished }
-  #liveNodes = new Set();
+  #active = null; // { id, track, gainNode, nodes, step, nextTime, finished }
+  #fading = new Set(); // { gainNode, nodes, timer }
   #timer = 0;
-  #hidden = Boolean(globalThis.document?.hidden);
-  #onVisChange = null;
+  #paused = Boolean(globalThis.document?.hidden);
   #disposed = false;
 
   constructor({ onTrackChange = null } = {}) {
     this.onTrackChange = onTrackChange;
-    if (globalThis.document) {
-      this.#onVisChange = () => {
-        this.#hidden = globalThis.document.hidden;
-        if (this.#hidden) {
-          this.stopAll();
-        } else {
-          this.#updateGainAndPlayback();
-        }
-      };
-      globalThis.document.addEventListener('visibilitychange', this.#onVisChange);
-    }
   }
 
   shouldPlay() {
-    return !this.#disposed && this.enabled && !this.muted && !this.#hidden && this.volume > 0.001;
+    return !this.#disposed && this.enabled && !this.muted && !this.#paused && this.volume > 0.001;
+  }
+
+  setPaused(paused) {
+    this.#paused = Boolean(paused);
+    this.#updateGainAndPlayback();
   }
 
   attach(audioCtx, destination) {
@@ -492,39 +485,57 @@ export class MusicSynth {
     this.#musicGain.gain.value = this.shouldPlay() ? this.volume : 0;
     this.#musicGain.connect(destination);
 
-    // 輕量雙延遲仙山雲海空間殘響匯流排
+    // 柔和短反射空間感（32ms / 53ms，不會產生重複回音感）
     this.#dryGain = audioCtx.createGain();
-    this.#dryGain.gain.value = 0.84;
+    this.#dryGain.gain.value = 0.92;
     this.#dryGain.connect(this.#musicGain);
 
     this.#reverbIn = audioCtx.createGain();
-    this.#reverbIn.gain.value = 0.27;
+    this.#reverbIn.gain.value = 0.1;
 
-    const d1 = audioCtx.createDelay(0.6);
-    const d2 = audioCtx.createDelay(0.6);
-    d1.delayTime.value = 0.23;
-    d2.delayTime.value = 0.36;
+    const d1 = audioCtx.createDelay(0.2);
+    const d2 = audioCtx.createDelay(0.2);
+    d1.delayTime.value = 0.032;
+    d2.delayTime.value = 0.053;
 
     const lp1 = audioCtx.createBiquadFilter();
     lp1.type = 'lowpass';
-    lp1.frequency.value = 1650;
+    lp1.frequency.value = 1150;
     const lp2 = audioCtx.createBiquadFilter();
     lp2.type = 'lowpass';
-    lp2.frequency.value = 1350;
+    lp2.frequency.value = 950;
 
     const fb1 = audioCtx.createGain();
     const fb2 = audioCtx.createGain();
-    fb1.gain.value = 0.34;
-    fb2.gain.value = 0.28;
+    fb1.gain.value = 0.16;
+    fb2.gain.value = 0.14;
 
     this.#reverbIn.connect(d1).connect(lp1).connect(this.#musicGain);
     lp1.connect(fb1).connect(d2);
     this.#reverbIn.connect(d2).connect(lp2).connect(this.#musicGain);
     lp2.connect(fb2).connect(d1);
 
-    if (this.shouldPlay()) {
+    if (this.shouldPlay() && audioCtx.state === 'running') {
       this.#ensureScheduler();
       this.syncTrack(true);
+    }
+  }
+
+  #killTrackGroup(group) {
+    if (!group) return;
+    if (group.timer) clearTimeout(group.timer);
+    for (const node of [...group.nodes]) {
+      try { node.stop(0); } catch { /* already stopped */ }
+      try { node.disconnect(); } catch { /* noop */ }
+    }
+    group.nodes.clear();
+    try { group.gainNode.disconnect(); } catch { /* noop */ }
+  }
+
+  #clearFading() {
+    for (const old of [...this.#fading]) {
+      this.#killTrackGroup(old);
+      this.#fading.delete(old);
     }
   }
 
@@ -538,13 +549,9 @@ export class MusicSynth {
       this.#musicGain.gain.cancelScheduledValues(now);
       this.#musicGain.gain.setValueAtTime(0, now);
     }
-    for (const node of [...this.#liveNodes]) {
-      try { node.stop(0); } catch { /* already stopped */ }
-      try { node.disconnect(); } catch { /* noop */ }
-    }
-    this.#liveNodes.clear();
+    this.#clearFading();
     if (this.#active) {
-      try { this.#active.gainNode.disconnect(); } catch { /* noop */ }
+      this.#killTrackGroup(this.#active);
       this.#active = null;
     }
   }
@@ -555,6 +562,7 @@ export class MusicSynth {
       return;
     }
     if (!this.#ctx || !this.#musicGain) return;
+    if (this.#ctx.state !== 'running') return;
     const now = this.#ctx.currentTime;
     this.#musicGain.gain.cancelScheduledValues(now);
     this.#musicGain.gain.setValueAtTime(this.volume, now);
@@ -665,7 +673,7 @@ export class MusicSynth {
 
   syncTrack(forceRestart = false) {
     const desired = this.resolveDesiredTrack();
-    if (!this.#ctx || !this.#dryGain || !this.shouldPlay()) {
+    if (!this.#ctx || !this.#dryGain || !this.shouldPlay() || this.#ctx.state !== 'running') {
       this.currentTrackId = desired;
       return;
     }
@@ -673,16 +681,29 @@ export class MusicSynth {
     if (this.#active?.id === desired && !forceRestart) return;
 
     const now = this.#ctx.currentTime;
-    const fast = desired === 'battle' || desired === 'boss' || desired === 'death';
-    const fadeOut = fast ? 0.35 : 0.7;
-    const fadeIn = fast ? 0.25 : 0.55;
+    const fadeOut = forceRestart ? 0.06 : 0.16;
+    const fadeIn = 0.22;
+
+    // 清除任何先前正在淡出的殘留音軌，保證絕不出現雙曲重疊
+    this.#clearFading();
 
     if (this.#active) {
-      const oldGain = this.#active.gainNode;
-      oldGain.gain.cancelScheduledValues(now);
-      oldGain.gain.setValueAtTime(Math.max(0.0001, oldGain.gain.value), now);
-      oldGain.gain.linearRampToValueAtTime(0, now + fadeOut);
-      setTimeout(() => { try { oldGain.disconnect(); } catch { /* noop */ } }, (fadeOut + 0.15) * 1000);
+      const prev = this.#active;
+      this.#active = null;
+      const g = prev.gainNode.gain;
+      if (typeof g.cancelAndHoldAtTime === 'function') {
+        g.cancelAndHoldAtTime(now);
+      } else {
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(Math.min(prev.track.gain, Math.max(0.0001, g.value)), now);
+      }
+      g.linearRampToValueAtTime(0, now + fadeOut);
+      const fadingEntry = { gainNode: prev.gainNode, nodes: prev.nodes, timer: 0 };
+      fadingEntry.timer = setTimeout(() => {
+        this.#killTrackGroup(fadingEntry);
+        this.#fading.delete(fadingEntry);
+      }, (fadeOut + 0.05) * 1000);
+      this.#fading.add(fadingEntry);
     }
 
     const track = TRACKS[desired];
@@ -696,8 +717,9 @@ export class MusicSynth {
       id: desired,
       track,
       gainNode,
+      nodes: new Set(),
       step: 0,
-      nextTime: now + 0.05,
+      nextTime: now + 0.06,
       finished: false,
     };
     this.currentTrackId = desired;
@@ -710,8 +732,8 @@ export class MusicSynth {
     this.#timer = setInterval(() => this.#tick(), 30);
   }
 
-  #trackNode(node) {
-    this.#liveNodes.add(node);
+  #trackNode(bucket, node) {
+    bucket.add(node);
     return node;
   }
 
@@ -735,16 +757,19 @@ export class MusicSynth {
     if (!this.#active || this.#active.finished) return;
 
     const now = this.#ctx.currentTime;
-    const lookahead = 0.14;
+    const lookahead = 0.12;
     const active = this.#active;
     const stepDur = 60 / active.track.bpm / 4;
 
-    if (active.nextTime < now - 0.25) active.nextTime = now + 0.04;
+    // 絕不把音符排程在過去時間點，避免卡頓後多拍同時擠在一起發聲
+    if (active.nextTime < now + 0.01) active.nextTime = now + 0.03;
 
-    while (active.nextTime < now + lookahead) {
+    let scheduled = 0;
+    while (active.nextTime < now + lookahead && scheduled < 2) {
       this.#scheduleStep(active, active.step, active.nextTime, stepDur);
       active.nextTime += stepDur;
       active.step += 1;
+      scheduled += 1;
       if (active.step >= active.track.steps) {
         if (active.track.loop) {
           active.step = 0;
@@ -758,22 +783,23 @@ export class MusicSynth {
 
   #scheduleStep(active, stepIdx, time, stepDur) {
     const dest = active.gainNode;
+    const bucket = active.nodes;
     for (const voice of active.track.voices) {
       if (voice.inst === 'drum') {
         const hit = voice.drums[stepIdx % voice.drums.length];
-        if (hit) this.#playDrum(dest, hit, time, voice.vol);
+        if (hit) this.#playDrum(dest, bucket, hit, time, voice.vol);
         continue;
       }
       const ev = voice.steps[stepIdx % voice.steps.length];
       if (!ev) continue;
       const dur = ev.len * stepDur;
       for (const freq of ev.freqs) {
-        this.#playVoice(dest, voice.inst, freq, time, dur, voice.vol / Math.sqrt(ev.freqs.length));
+        this.#playVoice(dest, bucket, voice.inst, freq, time, dur, voice.vol / Math.sqrt(ev.freqs.length));
       }
     }
   }
 
-  #playVoice(dest, inst, freq, time, dur, vol) {
+  #playVoice(dest, bucket, inst, freq, time, dur, vol) {
     const ctx = this.#ctx;
     const env = ctx.createGain();
 
@@ -809,13 +835,13 @@ export class MusicSynth {
       osc2.connect(g2).connect(filter);
       osc3.connect(g3).connect(filter);
       filter.connect(env).connect(dest);
-      this.#trackNode(osc1);
-      this.#trackNode(osc2);
-      this.#trackNode(osc3);
+      this.#trackNode(bucket, osc1);
+      this.#trackNode(bucket, osc2);
+      this.#trackNode(bucket, osc3);
       osc1.start(time); osc2.start(time); osc3.start(time);
       osc1.stop(time + tail + 0.02); osc2.stop(time + tail + 0.02); osc3.stop(time + tail + 0.02);
       osc1.onended = () => {
-        this.#liveNodes.delete(osc1); this.#liveNodes.delete(osc2); this.#liveNodes.delete(osc3);
+        bucket.delete(osc1); bucket.delete(osc2); bucket.delete(osc3);
         osc1.disconnect(); osc2.disconnect(); osc3.disconnect(); g2.disconnect(); g3.disconnect(); filter.disconnect(); env.disconnect();
       };
       return;
@@ -840,10 +866,10 @@ export class MusicSynth {
       env.gain.exponentialRampToValueAtTime(0.0001, time + tail);
 
       osc.connect(filter).connect(env).connect(dest);
-      this.#trackNode(osc);
+      this.#trackNode(bucket, osc);
       osc.start(time);
       osc.stop(time + tail + 0.02);
-      osc.onended = () => { this.#liveNodes.delete(osc); osc.disconnect(); filter.disconnect(); env.disconnect(); };
+      osc.onended = () => { bucket.delete(osc); osc.disconnect(); filter.disconnect(); env.disconnect(); };
       return;
     }
 
@@ -882,11 +908,11 @@ export class MusicSynth {
       osc.connect(filter);
       over.connect(overG).connect(filter);
       filter.connect(env).connect(dest);
-      this.#trackNode(osc); this.#trackNode(over); this.#trackNode(lfo);
+      this.#trackNode(bucket, osc); this.#trackNode(bucket, over); this.#trackNode(bucket, lfo);
       osc.start(time); over.start(time); lfo.start(time);
       osc.stop(stop + 0.02); over.stop(stop + 0.02); lfo.stop(stop + 0.02);
       osc.onended = () => {
-        this.#liveNodes.delete(osc); this.#liveNodes.delete(over); this.#liveNodes.delete(lfo);
+        bucket.delete(osc); bucket.delete(over); bucket.delete(lfo);
         osc.disconnect(); over.disconnect(); overG.disconnect(); lfo.disconnect(); lfoG.disconnect(); filter.disconnect(); env.disconnect();
       };
       return;
@@ -930,11 +956,11 @@ export class MusicSynth {
       osc.connect(filter);
       breath.connect(bFilt).connect(bGain).connect(filter);
       filter.connect(env).connect(dest);
-      this.#trackNode(osc); this.#trackNode(lfo); this.#trackNode(breath);
+      this.#trackNode(bucket, osc); this.#trackNode(bucket, lfo); this.#trackNode(bucket, breath);
       osc.start(time); lfo.start(time); breath.start(time);
       osc.stop(stop + 0.02); lfo.stop(stop + 0.02); breath.stop(stop + 0.02);
       osc.onended = () => {
-        this.#liveNodes.delete(osc); this.#liveNodes.delete(lfo); this.#liveNodes.delete(breath);
+        bucket.delete(osc); bucket.delete(lfo); bucket.delete(breath);
         osc.disconnect(); lfo.disconnect(); lfoG.disconnect(); breath.disconnect(); bFilt.disconnect(); bGain.disconnect(); filter.disconnect(); env.disconnect();
       };
       return;
@@ -974,11 +1000,11 @@ export class MusicSynth {
       env.gain.exponentialRampToValueAtTime(0.0001, stop);
 
       osc.connect(formant).connect(lp).connect(env).connect(dest);
-      this.#trackNode(osc); this.#trackNode(lfo);
+      this.#trackNode(bucket, osc); this.#trackNode(bucket, lfo);
       osc.start(time); lfo.start(time);
       osc.stop(stop + 0.02); lfo.stop(stop + 0.02);
       osc.onended = () => {
-        this.#liveNodes.delete(osc); this.#liveNodes.delete(lfo);
+        bucket.delete(osc); bucket.delete(lfo);
         osc.disconnect(); lfo.disconnect(); lfoG.disconnect(); formant.disconnect(); lp.disconnect(); env.disconnect();
       };
       return;
@@ -1010,11 +1036,11 @@ export class MusicSynth {
       osc1.connect(filter);
       osc2.connect(filter);
       filter.connect(env).connect(dest);
-      this.#trackNode(osc1); this.#trackNode(osc2);
+      this.#trackNode(bucket, osc1); this.#trackNode(bucket, osc2);
       osc1.start(time); osc2.start(time);
       osc1.stop(stop + 0.02); osc2.stop(stop + 0.02);
       osc1.onended = () => {
-        this.#liveNodes.delete(osc1); this.#liveNodes.delete(osc2);
+        bucket.delete(osc1); bucket.delete(osc2);
         osc1.disconnect(); osc2.disconnect(); filter.disconnect(); env.disconnect();
       };
       return;
@@ -1053,11 +1079,11 @@ export class MusicSynth {
       env.gain.exponentialRampToValueAtTime(0.0001, stop);
 
       osc.connect(peak).connect(lp).connect(env).connect(dest);
-      this.#trackNode(osc); this.#trackNode(lfo);
+      this.#trackNode(bucket, osc); this.#trackNode(bucket, lfo);
       osc.start(time); lfo.start(time);
       osc.stop(stop + 0.02); lfo.stop(stop + 0.02);
       osc.onended = () => {
-        this.#liveNodes.delete(osc); this.#liveNodes.delete(lfo);
+        bucket.delete(osc); bucket.delete(lfo);
         osc.disconnect(); lfo.disconnect(); lfoG.disconnect(); peak.disconnect(); lp.disconnect(); env.disconnect();
       };
       return;
@@ -1083,16 +1109,16 @@ export class MusicSynth {
     osc.connect(filter);
     sub.connect(filter);
     filter.connect(env).connect(dest);
-    this.#trackNode(osc); this.#trackNode(sub);
+    this.#trackNode(bucket, osc); this.#trackNode(bucket, sub);
     osc.start(time); sub.start(time);
     osc.stop(stop + 0.02); sub.stop(stop + 0.02);
     osc.onended = () => {
-      this.#liveNodes.delete(osc); this.#liveNodes.delete(sub);
+      bucket.delete(osc); bucket.delete(sub);
       osc.disconnect(); sub.disconnect(); filter.disconnect(); env.disconnect();
     };
   }
 
-  #playDrum(dest, kind, time, vol) {
+  #playDrum(dest, bucket, kind, time, vol) {
     const ctx = this.#ctx;
 
     // K: 大堂戰鼓, T: 排鼓/小堂鼓
@@ -1109,10 +1135,10 @@ export class MusicSynth {
       env.gain.linearRampToValueAtTime(vol * (kind === 'K' ? 1.15 : 0.78), time + 0.004);
       env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
       osc.connect(env).connect(dest);
-      this.#trackNode(osc);
+      this.#trackNode(bucket, osc);
       osc.start(time);
       osc.stop(time + dur + 0.02);
-      osc.onended = () => { this.#liveNodes.delete(osc); osc.disconnect(); env.disconnect(); };
+      osc.onended = () => { bucket.delete(osc); osc.disconnect(); env.disconnect(); };
       return;
     }
 
@@ -1131,10 +1157,10 @@ export class MusicSynth {
       env.gain.linearRampToValueAtTime(vol * 0.9, time + 0.003);
       env.gain.exponentialRampToValueAtTime(0.0001, time + 0.075);
       osc.connect(bp).connect(env).connect(dest);
-      this.#trackNode(osc);
+      this.#trackNode(bucket, osc);
       osc.start(time);
       osc.stop(time + 0.085);
-      osc.onended = () => { this.#liveNodes.delete(osc); osc.disconnect(); bp.disconnect(); env.disconnect(); };
+      osc.onended = () => { bucket.delete(osc); osc.disconnect(); bp.disconnect(); env.disconnect(); };
       return;
     }
 
@@ -1161,11 +1187,11 @@ export class MusicSynth {
       osc2.connect(g2).connect(env);
       osc3.connect(g3).connect(env);
       env.connect(dest);
-      this.#trackNode(osc); this.#trackNode(osc2); this.#trackNode(osc3);
+      this.#trackNode(bucket, osc); this.#trackNode(bucket, osc2); this.#trackNode(bucket, osc3);
       osc.start(time); osc2.start(time); osc3.start(time);
       osc.stop(time + 1.55); osc2.stop(time + 1.55); osc3.stop(time + 1.55);
       osc.onended = () => {
-        this.#liveNodes.delete(osc); this.#liveNodes.delete(osc2); this.#liveNodes.delete(osc3);
+        bucket.delete(osc); bucket.delete(osc2); bucket.delete(osc3);
         osc.disconnect(); osc2.disconnect(); osc3.disconnect(); g2.disconnect(); g3.disconnect(); env.disconnect();
       };
       return;
@@ -1183,18 +1209,15 @@ export class MusicSynth {
     env.gain.linearRampToValueAtTime(vol * 0.45, time + 0.004);
     env.gain.exponentialRampToValueAtTime(0.0001, time + 0.22);
     src.connect(bp).connect(env).connect(dest);
-    this.#trackNode(src);
+    this.#trackNode(bucket, src);
     src.start(time);
     src.stop(time + 0.24);
-    src.onended = () => { this.#liveNodes.delete(src); src.disconnect(); bp.disconnect(); env.disconnect(); };
+    src.onended = () => { bucket.delete(src); src.disconnect(); bp.disconnect(); env.disconnect(); };
   }
 
   dispose() {
     this.#disposed = true;
     this.stopAll();
-    if (this.#onVisChange && globalThis.document) {
-      globalThis.document.removeEventListener('visibilitychange', this.#onVisChange);
-    }
   }
 }
 

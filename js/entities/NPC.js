@@ -7,6 +7,7 @@ export class NPC extends Entity {
     this.type = data.type;
     this.interactionRange = 2;
     this.stationaryProp = data.type === 'monolith';
+    this.direction = data.direction;
     this.animationTime = (data.x + data.y) % 4 / 4;
   }
 

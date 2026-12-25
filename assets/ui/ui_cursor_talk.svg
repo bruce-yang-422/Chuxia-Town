@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><defs><linearGradient id="ui_cursor_talk_p" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fef3c7"/><stop offset="100%" stop-color="#c7a363"/></linearGradient></defs><g stroke="#14161b" stroke-width="1.2" stroke-linejoin="round"><path d="M5 6h22a2.5 2.5 0 0 1 2.5 2.5v12A2.5 2.5 0 0 1 27 23H13.5L7 28v-5H5a2.5 2.5 0 0 1-2.5-2.5v-12A2.5 2.5 0 0 1 5 6z" fill="url(#ui_cursor_talk_p)"/><circle cx="10.5" cy="14.5" r="1.6" fill="#4a3112" stroke="none"/><circle cx="16" cy="14.5" r="1.6" fill="#4a3112" stroke="none"/><circle cx="21.5" cy="14.5" r="1.6" fill="#4a3112" stroke="none"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="ui_cursor_talk_paper" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#faf0d4"/>
+      <stop offset="100%" stop-color="#cdb17b"/>
+    </linearGradient>
+    <linearGradient id="ui_cursor_talk_jade" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5ca38e"/>
+      <stop offset="100%" stop-color="#1e4a3f"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#141917" stroke-width="1.15" stroke-linejoin="round">
+    <path d="M5.5 6.5h21v14.5H13.5L7.5 26.5V21H5.5z" fill="url(#ui_cursor_talk_paper)"/>
+    <rect x="4" y="5" width="24" height="3" rx="1.2" fill="url(#ui_cursor_talk_jade)"/>
+    <rect x="4" y="19.5" width="24" height="2.6" rx="1.1" fill="url(#ui_cursor_talk_jade)"/>
+    <rect x="19.5" y="10.5" width="4.2" height="6" rx="0.6" fill="#b82c24" stroke="none"/>
+    <line x1="9" y1="11.5" x2="16.5" y2="11.5" stroke="#4f3b22" stroke-width="1.3"/>
+    <line x1="9" y1="15.2" x2="15" y2="15.2" stroke="#4f3b22" stroke-width="1.3"/>
+  </g>
+</svg>

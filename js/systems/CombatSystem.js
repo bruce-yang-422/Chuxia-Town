@@ -1,3 +1,4 @@
+import { TRAINING_DUMMY } from '../data/mapData.js';
 import { clamp, distance, gridDistance, randInt } from '../core/IsoMath.js';
 import { skillForClass } from '../data/skills.js';
 import { WEAPON_TYPES } from '../data/items.js';
@@ -20,9 +21,17 @@ export class CombatSystem {
   constructor(world) { this.world = world; }
 
   canFight(target) {
-    const { player, map } = this.world;
-    return Boolean(player?.alive && target?.alive && !target.invulnerable &&
-      map.getZone(player.x, player.y).zoneType !== 'safe' && map.getZone(target.x, target.y).zoneType !== 'safe');
+    const { player } = this.world;
+    return Boolean(player?.alive && this.canFightFrom(player, target));
+  }
+
+  canFightFrom(point, target) {
+    if (!target?.alive || target.invulnerable) return false;
+    const { map } = this.world;
+    const from = map.getZone(point.x, point.y);
+    const to = map.getZone(target.x, target.y);
+    if (target.monsterId === TRAINING_DUMMY) return from.zoneId === 'training' && to.zoneId === 'training';
+    return from.zoneType !== 'safe' && to.zoneType !== 'safe';
   }
 
   inRange(source, target, range) {
@@ -121,12 +130,12 @@ export class CombatSystem {
   }
 
   pull(target) {
-    const { player, map, monsters } = this.world;
+    if (target.monsterId === TRAINING_DUMMY) return;
+    const { player, monsters } = this.world;
     const start = cellOf(target), towards = cellOf(player);
     const x = start.x + Math.sign(towards.x - start.x), y = start.y + Math.sign(towards.y - start.y);
     const stop = { x, y };
-    if ((x !== towards.x || y !== towards.y) && map.isWalkable(x, y) &&
-        map.getZone(x, y).zoneType !== 'safe' && this.world.hasLineOfSight(start, stop) &&
+    if ((x !== towards.x || y !== towards.y) && this.world.isMonsterWalkable(x, y) && this.world.hasLineOfSight(start, stop) &&
         !monsters.some(enemy => enemy !== target && enemy.alive && distance(enemy, stop) < 0.75)) {
       target.teleport(x, y);
     }

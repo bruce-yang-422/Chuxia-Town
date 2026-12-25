@@ -35,6 +35,15 @@ export const CLASSES = Object.freeze({
       4: 'skill_slow', 5: 'skill_fireball' }),
 });
 
+export const CHARACTER_GENDERS = Object.freeze({ male: '男', female: '女' });
+
+export function getCharacterGender(classId, gender) {
+  return Object.hasOwn(CHARACTER_GENDERS, gender) ? gender : classId === 'elf' ? 'female' : 'male';
+}
+
+export function getAvatarId(classId, gender) {
+  return classId === 'novice' && gender === 'female' ? 'novice_female' : classId;
+}
 
 export const REGION_LEVEL_CAP = 50;
 export const MAX_LEVEL = REGION_LEVEL_CAP;

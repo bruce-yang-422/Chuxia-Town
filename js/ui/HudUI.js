@@ -4,6 +4,7 @@ import { h, button, fmt, icon, lawfulColor, setText, Slot } from './dom.js';
 import { ZONE_TYPE_LABELS } from './GameData.js';
 import { itemTooltip, skillTooltip } from './TooltipUI.js';
 import { flash } from './EnchantUI.js';
+import { getAvatarId } from '../data/classes.js';
 
 const MAX_LOG_LINES = 80;
 const LOG_STICKY_PX = 16;
@@ -66,8 +67,8 @@ export class HudUI {
     this.#logList.replaceChildren();
     this.#renderQuest(null);
     $('target-frame').classList.remove('visible');
-    const { classId, name } = this.#ui.state;
-    const src = this.#ui.assets.getSrc('ui', `ui_portrait_${classId}`);
+    const { classId, name, gender } = this.#ui.state;
+    const src = this.#ui.assets.getSrc('ui', `ui_portrait_${getAvatarId(classId, gender)}`);
     const label = this.#ui.data.classes.get(classId)?.name ?? '';
     this.#portrait.replaceChildren(
       src ? h('img', { src, alt: label }) : h('span', { class: `portrait-fallback class-${classId}`, text: label.slice(0, 1) }),

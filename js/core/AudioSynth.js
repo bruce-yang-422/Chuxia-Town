@@ -27,8 +27,15 @@ export class AudioSynth {
   lastPlayed = new Map();
 
   constructor(bus, { unlockTarget = globalThis.document, contextFactory } = {}) {
+    // 單例防護：同頁絕不同時存在兩個 AudioSynth 實例
+    if (unlockTarget && globalThis.__hvActiveAudio && globalThis.__hvActiveAudio !== this) {
+      try { globalThis.__hvActiveAudio.dispose(); } catch { /* noop */ }
+    }
+    if (unlockTarget) globalThis.__hvActiveAudio = this;
+
     this.bus = bus;
     this.unlockTarget = unlockTarget;
+    this.tabId = `${Date.now()}_${Math.random().toString(36).slice(2)}`;
     this.contextFactory = contextFactory ?? (() => {
       const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
       return Context ? new Context() : null;
@@ -36,6 +43,20 @@ export class AudioSynth {
     this.music = new MusicSynth({
       onTrackChange: (info) => bus?.emit('music:change', info),
     });
+
+    // 跨分頁互斥鎖：新開啟的分頁播放音樂時，自動暫停舊分頁的音樂，避免雙分頁重疊播放
+    if (unlockTarget && typeof globalThis.BroadcastChannel === 'function') {
+      try {
+        this.channel = new globalThis.BroadcastChannel('chuxia_audio_owner');
+        this.channel.onmessage = (e) => {
+          if (e.data?.type === 'claim' && e.data.id !== this.tabId) {
+            this.music.setPaused(true);
+            if (this.audioCtx?.state === 'running') void this.audioCtx.suspend?.().catch(() => {});
+          }
+        };
+      } catch { /* 瀏覽器不支援則略過 */ }
+    }
+
     this.onGesture = () => { void this.unlock(); };
     this.unsubscribers = [];
     if (bus?.on) {
@@ -58,17 +79,28 @@ export class AudioSynth {
     unlockTarget?.addEventListener('keydown', this.onGesture, true);
     this.onPageExit = () => this.dispose();
     this.onVisibility = () => {
-      if (!this.audioCtx || this.disposed) return;
+      if (this.disposed) return;
       if (globalThis.document?.hidden) {
-        this.music.stopAll();
-        if (this.audioCtx.state === 'running') void this.audioCtx.suspend?.().catch(() => {});
+        this.music.setPaused(true);
+        if (this.audioCtx?.state === 'running') void this.audioCtx.suspend?.().catch(() => {});
       } else if (!this.muted) {
-        if (this.audioCtx.state === 'suspended') void this.audioCtx.resume?.().catch(() => {});
+        this.claimOwnership();
+        if (this.audioCtx?.state === 'suspended') {
+          void this.audioCtx.resume?.().then(() => {
+            if (!this.disposed && !this.muted && !globalThis.document?.hidden) this.music.setPaused(false);
+          }).catch(() => {});
+        } else if (this.audioCtx?.state === 'running') {
+          this.music.setPaused(false);
+        }
       }
     };
     globalThis.window?.addEventListener('pagehide', this.onPageExit);
     globalThis.window?.addEventListener('beforeunload', this.onPageExit);
     globalThis.document?.addEventListener('visibilitychange', this.onVisibility);
+  }
+
+  claimOwnership() {
+    try { this.channel?.postMessage({ type: 'claim', id: this.tabId }); } catch { /* noop */ }
   }
 
   async unlock() {
@@ -91,8 +123,10 @@ export class AudioSynth {
         if (this.audioCtx.state === 'running') await this.audioCtx.suspend?.();
         return false;
       }
+      this.claimOwnership();
       if (this.audioCtx.state !== 'running') await this.audioCtx.resume();
       if (this.disposed || this.audioCtx.state !== 'running') return false;
+      this.music.setPaused(Boolean(globalThis.document?.hidden));
       this.music.syncTrack(false);
       this.detachGesture();
       return true;
@@ -202,10 +236,12 @@ export class AudioSynth {
 
   dispose() {
     this.disposed = true;
+    if (globalThis.__hvActiveAudio === this) globalThis.__hvActiveAudio = null;
     this.detachGesture();
     globalThis.window?.removeEventListener('pagehide', this.onPageExit);
     globalThis.window?.removeEventListener('beforeunload', this.onPageExit);
     globalThis.document?.removeEventListener('visibilitychange', this.onVisibility);
+    try { this.channel?.close(); } catch { /* noop */ }
     this.music.dispose();
     for (const unsub of this.unsubscribers) {
       if (typeof unsub === 'function') unsub();

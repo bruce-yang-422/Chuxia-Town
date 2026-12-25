@@ -13,6 +13,36 @@ const assetFps = { vfx_level_up: 10, vfx_enchant_fail: 12, vfx_stun: 9 };
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3.25;
 
+// Grip points are measured in each weapon PNG's 128 px source coordinates.
+const weaponArt = {
+  sword: { grip: [91, 30], axis: 2.34, size: 39, carry: 1.12, clip: 'slash', swing: [-1.87, 0.58] },
+  blade: { grip: [40, 90], axis: -0.79, size: 39, carry: 1.34, clip: 'slash', swing: [-1.38, 0.96] },
+  spear: { grip: [53, 75], axis: -0.80, size: 67, carry: -1.71, clip: 'thrust', swing: [-0.28, 0.09] },
+  halberd: { grip: [51, 77], axis: -0.75, size: 59, carry: -1.29, clip: 'thrust', swing: [-1.07, 0.29] },
+  bow: { grip: [51, 65], axis: -0.94, size: 43, carry: -0.92, clip: 'aim', swing: [-1.25, -1.15] },
+  crossbow: { grip: [73, 54], axis: 2.33, size: 34, carry: 0.65, clip: 'aim', swing: [0.20, 0.10] },
+  hidden: { grip: [78, 44], axis: 2.46, size: 16, carry: 1.09, clip: 'throw', swing: [-0.42, 0.33] },
+  staff: { grip: [50, 78], axis: -0.83, size: 59, carry: -1.67, clip: 'slash', swing: [-1.91, 0.79] },
+};
+
+const carryHand = {
+  male: {
+    se: [[-4, -23], [-8, -25], [-4, -23], [-11, -25], [-3, -23]],
+    ne: [[11, -23], [14, -34], [11, -23], [15, -34], [11, -23]],
+  },
+  female: {
+    se: [[-5, -22], [-7, -23], [-5, -22], [0, -22], [-5, -22]],
+    ne: [[7, -24], [12, -26], [7, -24], [11, -27], [7, -24]],
+  },
+};
+
+const femaleAttackHands = {
+  se: { slash: [[-6, -45], [17, -22]], thrust: [[4, -26], [21, -22]],
+    aim: [[20, -38], [20, -39]], throw: [[-5, -24], [25, -36]] },
+  ne: { slash: [[0, -46], [21, -23]], thrust: [[10, -23], [24, -24]],
+    aim: [[20, -40], [21, -40]], throw: [[-2, -25], [24, -40]] },
+};
+
 function byDepth(a, b) {
   return (a.entity.x + a.entity.y) - (b.entity.x + b.entity.y) || a.layer - b.layer ||
     a.entity.x - b.entity.x;
@@ -100,7 +130,7 @@ export class Renderer {
       if (this.inView(point, margin, margin)) result.push({ entity, point, kind, layer });
     };
     if (!selectableOnly) {
-      for (const prop of world.map.props) add(prop, 'prop', 1, 185);
+      for (const prop of world.map.props) add(prop, 'prop', 1, Math.max(185, 160 * (prop.scale ?? 1)));
       add(world.player, 'player', 4, 80);
     }
     for (const drop of world.drops) add(drop, 'drop', 0, 40);
@@ -149,7 +179,7 @@ export class Renderer {
 
   drawProp({ entity, point }, time) {
     const { scale = 1, mirrored } = entity;
-    const options = { ...point, scale, time: time + entity.x * 0.13 };
+    const options = { ...point, y: point.y + (entity.offsetY ?? 0), scale, time: time + entity.x * 0.13 };
     if (mirrored) {
       this.ctx.save();
       this.ctx.translate(Math.round(point.x), 0);
@@ -159,7 +189,7 @@ export class Renderer {
       if (painted) return;
     } else if (this.assets?.draw(this.ctx, 'props', entity.assetId, options)) return;
 
-    const { x, y } = point;
+    const { x, y } = options;
     const id = entity.assetId;
     if (id === 'prop_teleport_array') {
       this.ellipse(x, y, 24, 12, '#224f46a0', '#91d9c4');
@@ -167,10 +197,14 @@ export class Renderer {
     } else if (['prop_scripture_pavilion', 'prop_alchemy_hall', 'prop_forge_hall', 'prop_treasure_shop',
       'prop_spirit_storehouse'].includes(id)) {
       const height = id === 'prop_scripture_pavilion' ? 90 : 48;
-      this.polygon([[x - 40, y - height], [x + 34, y - height], [x + 34, y - 14],
-        [x, y + 5], [x - 40, y - 14]], '#584f3c', '#252b27');
-      this.polygon([[x - 47, y - height], [x, y - height - 26], [x + 42, y - height],
-        [x, y - height + 17]], '#326355', '#224035');
+      this.ctx.save();
+      this.ctx.translate(x, y);
+      this.ctx.scale(mirrored ? -scale : scale, scale);
+      this.polygon([[-40, -height], [34, -height], [34, -14],
+        [0, 5], [-40, -14]], '#584f3c', '#252b27');
+      this.polygon([[-47, -height], [0, -height - 26], [42, -height],
+        [0, -height + 17]], '#326355', '#224035');
+      this.ctx.restore();
     } else if (id.includes('fence') || id.includes('rack')) {
       const side = id === 'prop_fence_sw' ? -1 : 1;
       const width = id === 'prop_fence_post' ? 1 : 28;
@@ -218,24 +252,55 @@ export class Renderer {
     if (entity.stationaryProp) return;
     const id = entity.displaySprite ?? entity.spriteId;
     const opts = { ...point, dir: entity.direction, anim: entity.animation, time: entity.animationTime };
-    if (kind === 'player' && entity.attackPose) {
-      const pose = entity.attackPose;
-      const attacking = entity.animation === 'attack';
-      const guarding = entity.animation === 'idle' && entity.attackCooldown > 0 &&
-        pose.style !== 'cast' && pose.weaponId === entity.weapon?.id;
-      if (attacking || guarding) {
-        const progress = attacking ? entity.animationTime / pose.duration : 1;
-        const action = { spear: 'pole', unarmed: 'cast' }[pose.style] ?? pose.style;
-        if (id === 'char_novice' && this.assets?.drawSprite(this.ctx, 'char_novice_' + action,
-          { ...opts, anim: 'attack', progress })) return;
-        if (attacking) {
-          if (!this.assets?.drawSprite(this.ctx, id, { ...opts, progress })) this.fallbackActor(entity, point, kind);
+    const novice = kind === 'player' && entity.classId === 'novice' && id === entity.spriteId;
+    const baseDirection = entity.direction === 'ne' || entity.direction === 'nw' ? 'ne' : 'se';
+    const weapon = novice ? entity.weapon : null;
+    const weaponType = weapon?.id === 'eq_wpn_crossbow' ? 'crossbow' : weapon?.weaponType;
+    const art = weaponArt[weaponType];
+    const pose = kind === 'player' && entity.attackPose;
+    if (pose && entity.animation === 'attack') {
+      const progress = entity.animationTime / pose.duration;
+      const action = { spear: 'pole', hidden: 'throw', unarmed: 'cast' }[pose.style] ?? pose.style;
+      if (id === 'char_novice' && this.assets?.drawSprite(this.ctx, id + '_' + action,
+        { ...opts, anim: 'attack', progress })) return;
+      if (id === 'char_novice_female') {
+        const armed = pose.style !== 'cast' && pose.style !== 'unarmed' && art && pose.weaponId === weapon?.id;
+        const clip = armed ? art.clip : 'throw';
+        if (this.assets?.drawSprite(this.ctx, id + '_combat', { ...opts, anim: clip, progress })) {
+          const frame = progress < 0.5 ? 0 : 1;
+          if (armed && !(weaponType === 'hidden' && frame === 1)) {
+            const hand = femaleAttackHands[baseDirection][clip][frame];
+            const angle = art.swing[frame] - (baseDirection === 'ne' ? 0.4 : 0);
+            this.drawHeldWeapon(weapon, art, point, entity.direction, hand, angle);
+          }
           this.drawAttackGesture(entity, point, pose.style, progress);
           return;
         }
       }
+      if (!this.assets?.drawSprite(this.ctx, id, { ...opts, progress })) this.fallbackActor(entity, point, kind);
+      this.drawAttackGesture(entity, point, pose.style, progress);
+      return;
     }
     if (!this.assets?.drawSprite(this.ctx, id, opts)) this.fallbackActor(entity, point, kind);
+    if (art && (entity.animation === 'idle' || entity.animation === 'walk')) {
+      const frame = entity.animation === 'walk' ? 1 + Math.floor(entity.animationTime * 8) % 4 : 0;
+      const hand = carryHand[entity.gender][baseDirection][frame];
+      this.drawHeldWeapon(weapon, art, point, entity.direction, hand, art.carry);
+    }
+  }
+
+  drawHeldWeapon(weapon, art, point, direction, [handX, handY], angle) {
+    const image = this.assets?.getImage('icons', weapon.id);
+    if (!image) return;
+    const sign = direction === 'nw' || direction === 'sw' ? -1 : 1;
+    const { grip: [gripX, gripY], axis } = weapon.id === 'eq_wpn_damascus' ? weaponArt.sword : art;
+    const scale = art.size / 128;
+    this.ctx.save();
+    this.ctx.translate(Math.round(point.x) + sign * handX, Math.round(point.y) + handY);
+    this.ctx.scale(sign, 1);
+    this.ctx.rotate(angle - axis);
+    this.ctx.drawImage(image, -gripX * scale, -gripY * scale, art.size, art.size);
+    this.ctx.restore();
   }
 
   drawAttackGesture(entity, { x, y }, style, progress) {

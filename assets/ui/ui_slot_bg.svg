@@ -1,10 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
   <defs>
-    <linearGradient id="ui_slot_bg_jade" x2="100%" y2="100%">
-      <stop stop-color="#12251f"/><stop offset="100%" stop-color="#295046"/>
-    </linearGradient>
+    <radialGradient id="ui_slot_bg_well" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#19302a"/>
+      <stop offset="100%" stop-color="#0b1714"/>
+    </radialGradient>
   </defs>
-  <rect x=".5" y=".5" width="35" height="35" rx="2" fill="url(#ui_slot_bg_jade)" stroke="#0b1713"/>
-  <path d="M2 7V2h5m22 0h5v5m0 22v5h-5m-22 0H2v-5" fill="none" stroke="#aa9065"/>
-  <path d="M4 5h28v26H4z" fill="none" stroke="#46685a" opacity=".8"/>
+  <rect x="0.5" y="0.5" width="35" height="35" rx="2" fill="url(#ui_slot_bg_well)" stroke="#07100e" stroke-width="1"/>
+  <rect x="2" y="2" width="32" height="32" rx="1" fill="none" stroke="#36574c" stroke-width="0.85" opacity="0.8"/>
+  <path d="M2 7V2h5M29 2h5v5M34 29v5h-5M7 34H2v-5" fill="none" stroke="#c7a870" stroke-width="1.15" opacity="0.85"/>
+  <path d="M4 4h28" stroke="#76a392" stroke-width="0.6" opacity="0.28"/>
 </svg>

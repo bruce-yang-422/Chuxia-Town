@@ -733,7 +733,8 @@
         54
       ],
       "directions": {
-        "se": "assets/npcs/npc_healer_se.png"
+        "se": "assets/npcs/npc_healer_se.png",
+        "ne": "assets/npcs/npc_healer_ne.png"
       },
       "animations": {
         "idle": {
@@ -754,7 +755,8 @@
         54
       ],
       "directions": {
-        "se": "assets/npcs/npc_blacksmith_se.png"
+        "se": "assets/npcs/npc_blacksmith_se.png",
+        "ne": "assets/npcs/npc_blacksmith_ne.png"
       },
       "animations": {
         "idle": {
@@ -775,7 +777,8 @@
         54
       ],
       "directions": {
-        "se": "assets/npcs/npc_merchant_se.png"
+        "se": "assets/npcs/npc_merchant_se.png",
+        "ne": "assets/npcs/npc_merchant_ne.png"
       },
       "animations": {
         "idle": {
@@ -1472,7 +1475,8 @@
         54
       ],
       "directions": {
-        "se": "assets/npcs/npc_guide_se.png"
+        "se": "assets/npcs/npc_guide_se.png",
+        "ne": "assets/npcs/npc_guide_ne.png"
       },
       "animations": {
         "idle": {
@@ -1493,7 +1497,8 @@
         54
       ],
       "directions": {
-        "se": "assets/npcs/npc_trainer_se.png"
+        "se": "assets/npcs/npc_trainer_se.png",
+        "ne": "assets/npcs/npc_trainer_ne.png"
       },
       "animations": {
         "idle": {
@@ -1514,7 +1519,8 @@
         54
       ],
       "directions": {
-        "se": "assets/npcs/npc_archivist_se.png"
+        "se": "assets/npcs/npc_archivist_se.png",
+        "ne": "assets/npcs/npc_archivist_ne.png"
       },
       "animations": {
         "idle": {
@@ -1535,7 +1541,8 @@
         54
       ],
       "directions": {
-        "se": "assets/npcs/npc_herbalist_se.png"
+        "se": "assets/npcs/npc_herbalist_se.png",
+        "ne": "assets/npcs/npc_herbalist_ne.png"
       },
       "animations": {
         "idle": {
@@ -1556,7 +1563,8 @@
         54
       ],
       "directions": {
-        "se": "assets/npcs/npc_arraymaster_se.png"
+        "se": "assets/npcs/npc_arraymaster_se.png",
+        "ne": "assets/npcs/npc_arraymaster_ne.png"
       },
       "animations": {
         "idle": {
@@ -1658,6 +1666,86 @@
         }
       },
       "pixelRatio": 4
+    },
+    "char_novice_female": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/characters/char_novice_female_se.png",
+        "ne": "assets/characters/char_novice_female_ne.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "hit": {
+          "row": 2,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 3,
+          "frames": 2,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "char_novice_female_combat": {
+      "format": "png",
+      "frameW": 92,
+      "frameH": 76,
+      "pivot": [
+        46,
+        63
+      ],
+      "pixelRatio": 4,
+      "directions": {
+        "se": "assets/characters/char_novice_female_combat_se.png",
+        "ne": "assets/characters/char_novice_female_combat_ne.png"
+      },
+      "animations": {
+        "slash": {
+          "row": 0,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "thrust": {
+          "row": 1,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "aim": {
+          "row": 2,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "throw": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
     },
     "char_novice_sword": {
       "format": "png",
@@ -2847,6 +2935,13 @@
     "ui_title_bg": {
       "src": "assets/ui/ui_title_bg.png",
       "format": "png"
+    },
+    "ui_portrait_novice_female": {
+      "src": "assets/ui/ui_portrait_novice_female.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pixelRatio": 4
     },
     "ui_portrait_novice": {
       "src": "assets/ui/ui_portrait_novice.png",

@@ -1,5 +1,5 @@
 import Entity from './Entity.js';
-import { CLASSES, EXP_TO_NEXT, MAX_LEVEL, STAT_KEYS, realmOf } from '../data/classes.js';
+import { CLASSES, EXP_TO_NEXT, MAX_LEVEL, STAT_KEYS, getAvatarId, getCharacterGender, realmOf } from '../data/classes.js';
 import { ITEMS, EQUIPMENT_SLOTS, STAFF_STRIKE, UNARMED, WEAPON_TYPES } from '../data/items.js';
 import { VILLAGE_SPAWN } from '../data/mapData.js';
 import { clamp } from '../core/IsoMath.js';
@@ -22,12 +22,16 @@ export class Player extends Entity {
   nextUid = 1;
   quests = { completed: [], active: null };
 
-  constructor({ name = DEFAULT_NAME, classId = 'novice' } = {}) {
+  constructor({ name = DEFAULT_NAME, classId = 'novice', gender } = {}) {
     if (!Object.hasOwn(CLASSES, classId)) throw new RangeError('Unknown class: ' + classId);
     const vocation = CLASSES[classId];
     const safeName = Array.from(String(name).replace(/[\u0000-\u001f\u007f]/gu, '').trim()).slice(0, 12).join('');
-    super({ id: 'player', name: safeName || DEFAULT_NAME, spriteId: vocation.spriteId, ...VILLAGE_SPAWN });
+    const characterGender = getCharacterGender(classId, gender);
+    const avatarId = getAvatarId(classId, characterGender);
+    const spriteId = avatarId === classId ? vocation.spriteId : 'char_' + avatarId;
+    super({ id: 'player', name: safeName || DEFAULT_NAME, spriteId, ...VILLAGE_SPAWN });
     this.classId = classId;
+    this.gender = characterGender;
     this.vocation = vocation;
     this.stats = { ...vocation.baseStats };
     this.adena = vocation.adena;
@@ -187,9 +191,9 @@ export class Player extends Entity {
   }
 
   serialize() {
-    const { name, classId, level, exp, hp, mp, adena, lawful, freeStatPoints, stats,
+    const { name, classId, gender, level, exp, hp, mp, adena, lawful, freeStatPoints, stats,
       equipment, inventory, hotbar, nextUid, growthHp, growthMp, polymorphSprite } = this;
-    return { name, classId, level, exp, hp, mp, adena, lawful, freeStatPoints, stats: { ...stats },
+    return { name, classId, gender, level, exp, hp, mp, adena, lawful, freeStatPoints, stats: { ...stats },
       position: this.navigationStart, equipment: Object.fromEntries(Object.entries(equipment)
         .map(([slot, item]) => [slot, item && { ...item }])),
       inventory: inventory.map(item => item && { ...item }), hotbar: [...hotbar], nextUid, growthHp, growthMp,

@@ -1,4 +1,4 @@
-import { MAP, VILLAGE_SPAWN, TOAD_LANDING, isBossArea } from '../data/mapData.js';
+import { MAP, VILLAGE_SPAWN, TOAD_LANDING, TRAINING_DUMMY, isBossArea } from '../data/mapData.js';
 import { ITEMS } from '../data/items.js';
 import { MAX_LEVEL, realmOf } from '../data/classes.js';
 import { SKILLS, skillForClass } from '../data/skills.js';
@@ -18,7 +18,6 @@ import EnchantSystem from './EnchantSystem.js';
 import Renderer from './Renderer.js';
 import { QuestSystem } from './QuestSystem.js';
 
-const SCARECROW = 'mob_scarecrow';
 const POLYMORPHS = { knight: 'poly_death_knight', elf: 'poly_dark_elf', mage: 'poly_archmage' };
 
 // main.js owns input, modal pause, game:started and requestAnimationFrame.
@@ -89,13 +88,13 @@ export class GameWorld {
   getSaveInfo() {
     const save = this.saveManager.load();
     if (!save) return { status: this.saveManager.lastError === 'corrupt' ? 'corrupt' : 'none' };
-    const { name, classId, level, position, adena } = save.player;
+    const { name, classId, gender, level, position, adena } = save.player;
     const { zoneName } = this.map.getZone(position.x, position.y);
-    return { status: 'ok', summary: { name, classId, level, realm: realmOf(level).label, zoneName, adena, savedAt: save.savedAt } };
+    return { status: 'ok', summary: { name, classId, gender, level, realm: realmOf(level).label, zoneName, adena, savedAt: save.savedAt } };
   }
 
-  newGame({ name } = {}) {
-    this.activate(new Player({ name }));
+  newGame({ name, gender } = {}) {
+    this.activate(new Player({ name, gender }));
     this.save();
     return this.getPlayer();
   }
@@ -157,14 +156,14 @@ export class GameWorld {
   getPlayer() {
     const { player } = this;
     if (!player) return null;
-    const { weapon, weaponEnchant, totalStats, stats, bonuses, freeStatPoints, classId, name } = player;
+    const { weapon, weaponEnchant, totalStats, stats, bonuses, freeStatPoints, classId, name, gender } = player;
     const start = (weapon?.dmgMin ?? 1) + weaponEnchant + player.buffBonus('damage');
     const end = (weapon?.dmgMax ?? 3) + weaponEnchant + player.buffBonus('damage');
     const melee = Math.floor(totalStats.str * 0.5);
     const ranged = Math.floor(totalStats.dex * 0.5);
     const statDamage = Math.floor(totalStats[player.weaponStyle.stat] * 0.5);
     const weaponMultiplier = player.dmgType === 'magic' ? player.magicMultiplier : 1;
-    return { ...player.getVitals(), name, classId, freeStatPoints, stats: { ...stats },
+    return { ...player.getVitals(), name, classId, gender, freeStatPoints, stats: { ...stats },
       bonusStats: Object.fromEntries(Object.keys(stats).map(key => [key, totalStats[key] - stats[key]])),
       jadePendant: player.quests.completed.includes('q_cave'),
       weaponType: weapon?.weaponType, dmgType: player.dmgType, attackRange: player.attackRange, attackInterval: player.attackInterval,
@@ -186,13 +185,14 @@ export class GameWorld {
     const tile = this.map.getTile(x, y);
     if (tile?.tileId === 'tile_water_01') return 'water';
     if (!tile || tile.blocked) return 'blocked';
+    if (tile.zone.zoneId === 'training') return 'training';
     if (tile.tileId === 'tile_dirt_path') return 'path';
     return { village: 'village', meadow: 'grass', forest: 'forest', mine: 'rock' }[tile.zone.zoneId];
   }
 
   getMapInfo() {
-    const { width, height, minX = 0, minY = 0, village } = this.map;
-    return { width, height, minX, minY, village };
+    const { width, height, minX = 0, minY = 0, village, training } = this.map;
+    return { width, height, minX, minY, village, training };
   }
 
   getRadar() {
@@ -204,7 +204,7 @@ export class GameWorld {
       questTarget: target ? { x: target.x + 0.5, y: target.y + 0.5 } : null,
       npcs: this.npcs.map(npc => ({ x: npc.x + 0.5, y: npc.y + 0.5 })),
       monsters: this.monsters.filter(monster => monster.alive)
-        .map(monster => ({ x: monster.x + 0.5, y: monster.y + 0.5, isBoss: monster.isBoss })),
+        .map(monster => ({ x: monster.x + 0.5, y: monster.y + 0.5, isBoss: monster.isBoss, isTraining: monster.monsterId === TRAINING_DUMMY })),
     };
   }
 
@@ -241,9 +241,13 @@ export class GameWorld {
     return true;
   }
 
+  isMonsterWalkable(x, y) {
+    return this.map.isWalkable(x, y) && (this.map.isWildEncounterTile?.(x, y) ??
+      this.map.getZone(x, y).zoneType !== 'safe');
+  }
+
   pathTo(entity, target, radius = 0, { monster = false, accepts } = {}) {
-    const walkable = (x, y) => this.map.isWalkable(x, y) &&
-      (!monster || this.map.getZone(x, y).zoneType !== 'safe');
+    const walkable = (x, y) => monster ? this.isMonsterWalkable(x, y) : this.map.isWalkable(x, y);
     return findPath(entity.navigationStart, target, walkable, { radius, accepts,
       maxNodes: monster ? 600 : this.map.width * this.map.height });
   }
@@ -255,7 +259,7 @@ export class GameWorld {
     for (let y = cy - radius; y <= cy + radius; y++) {
       for (let x = cx - radius; x <= cx + radius; x++) {
         if (distance({ x, y }, center) > radius + 0.001 || !this.map.isWalkable(x, y)) continue;
-        if (!monster || this.map.getZone(x, y).zoneType !== 'safe') cells.push({ x, y });
+        if (!monster || this.isMonsterWalkable(x, y)) cells.push({ x, y });
       }
     }
     return cells;
@@ -352,8 +356,8 @@ export class GameWorld {
     if (!this.player?.alive) return false;
     const inView = target => this.renderer ? this.renderer.inView(this.renderer.toScreen(target), 25) :
       distance(this.player, target) <= 12;
-    const candidates = this.monsters.filter(target => target.alive && !target.invulnerable && inView(target) &&
-      (this.player.level < 15 || target.monsterId !== SCARECROW));
+    const candidates = this.monsters.filter(target => this.combat.canFight(target) && inView(target) &&
+      (this.player.level < 15 || target.monsterId !== TRAINING_DUMMY));
     candidates.sort((a, b) => distance(a, this.player) - distance(b, this.player));
     return candidates.length ? this.attack(candidates[0]) : false;
   }
@@ -404,7 +408,10 @@ export class GameWorld {
   openNpc(npc) {
     if (!this.player.alive || distance(npc, this.player) > npc.interactionRange) return false;
     this.enchantSystem.cancel();
+    this.closeNpc();
     this.activeNpc = npc;
+    this.player.face(npc);
+    if (!npc.stationaryProp) npc.face(this.player);
     this.quests.onTalk(npc.id);
     const quest = this.quests.dialogue(npc);
     const payload = { npcId: npc.id, type: quest ? 'quest' : npc.type, quest };
@@ -461,7 +468,10 @@ export class GameWorld {
     return true;
   }
 
-  closeNpc() { this.activeNpc = null; }
+  closeNpc() {
+    if (this.activeNpc) this.activeNpc.direction = this.activeNpc.data.direction;
+    this.activeNpc = null;
+  }
 
   healAtNpc() {
     if (!this.player?.alive || this.activeNpc?.type !== 'healer') return false;
@@ -485,7 +495,7 @@ export class GameWorld {
     const attack = type === 'attack';
     const range = attack ? player.attackRange : target.interactionRange;
     const accepts = attack ? point => this.hasLineOfSight(point, target) &&
-      this.map.getZone(point.x, point.y).zoneType !== 'safe' : undefined;
+      this.combat.canFightFrom(point, target) : undefined;
     const combatAllowed = !attack || this.combat.canFight(target);
     if (combatAllowed && distance(player, target) <= range && (!accepts || accepts(player))) {
       if (attack) {
@@ -717,7 +727,7 @@ export class GameWorld {
       this.audio.clearBossCombat();
     }
     player.lawful = clamp(player.lawful + data.lawful, 0, 32767);
-    if (data.id === SCARECROW && player.level >= 15) {
+    if (data.id === TRAINING_DUMMY && player.level >= 15) {
       this.log('info', '演武草人已經無法提供修為，請前往妖霧林。');
     } else {
       this.giveExperience(data.exp);
@@ -730,7 +740,10 @@ export class GameWorld {
     drops.unshift(['item_adena', randInt(data.adenaMin, data.adenaMax, random)]);
     if (data.guaranteedChoice) drops.push([data.guaranteedChoice[randInt(0, data.guaranteedChoice.length - 1, random)], 1]);
     const origin = { x: Math.round(monster.x), y: Math.round(monster.y) };
-    const spots = this.nearbyWalkable(origin, 1).filter(spot => this.map.getZone(spot.x, spot.y).zoneType !== 'safe');
+    const spots = this.nearbyWalkable(origin, 1).filter(spot => {
+      const zone = this.map.getZone(spot.x, spot.y);
+      return data.id === TRAINING_DUMMY ? zone.zoneId === 'training' : zone.zoneType !== 'safe';
+    });
     for (let i = 0; i < drops.length; i++) {
       const [itemId, qty] = drops[i];
       const spot = spots.length ? spots[i % spots.length] : origin;

@@ -1,30 +1,59 @@
 import { NPCS } from './npcs.js';
 
-export const MAP_SIZE = 112;
-const MIN = -24;
+export const MAP_SIZE = 160;
+const MIN = -48;
 const MAX = MIN + MAP_SIZE - 1;
 export const MAP_BOUNDS = Object.freeze({ minX: MIN, minY: MIN, maxX: MAX, maxY: MAX });
-export const VILLAGE_BOUNDS = Object.freeze({ minX: 24, minY: 24, maxX: 39, maxY: 39 });
+export const VILLAGE_BOUNDS = Object.freeze({ minX: 18, minY: 18, maxX: 47, maxY: 47 });
+export const TRAINING_BOUNDS = Object.freeze({ minX: 25, minY: 48, maxX: 42, maxY: 63 });
+export const TRAINING_DUMMY = 'mob_scarecrow';
+const GATE_MIN = 31;
+const GATE_MAX = 34;
+const WILD_MARGIN = 7;
+const gardenBeds = [
+  { minX: 19, minY: 26, maxX: 22, maxY: 33 },
+  { minX: 44, minY: 26, maxX: 46, maxY: 30 },
+  { minX: 27, minY: 19, maxX: 30, maxY: 23 },
+  { minX: 27, minY: 40, maxX: 30, maxY: 46 },
+  { minX: 37, minY: 42, maxX: 41, maxY: 46 },
+];
 export const VILLAGE_SPAWN = Object.freeze({ x: 32, y: 33 });
-export const TOAD_LANDING = Object.freeze({ x: 28, y: 18 });
-export const BOSS_NO_TELEPORT = Object.freeze({ xMin: 4, xMax: 15, yMin: 4, yMax: 15 });
+export const TOAD_LANDING = Object.freeze({ x: 30, y: 10 });
+export const TOAD_SPAWN = Object.freeze({ x: 27, y: 8 });
+const TOAD_CAVE = { x: 26, y: 6 };
+const MINE_ENTRY = { x: 0, y: 0 };
+export const BOSS_NO_TELEPORT = Object.freeze({ xMin: -5, xMax: 8, yMin: -3, yMax: 11 });
 export const ZONES = Object.freeze({
   village: { zoneId: 'village', zoneName: '初霞鎮', zoneType: 'safe', color: '#6e6a63' },
+  training: { zoneId: 'training', zoneName: '演武場', zoneType: 'safe', color: '#826c4c' },
   meadow: { zoneId: 'meadow', zoneName: '靈藥外野', zoneType: 'normal', color: '#4e6e3a' },
   forest: { zoneId: 'forest', zoneName: '妖霧林', zoneType: 'normal', color: '#2e452c' },
   mine: { zoneId: 'mine', zoneName: '幽冥礦墟', zoneType: 'combat', color: '#3b3d42' },
 });
 
+function contains({ minX, minY, maxX, maxY }, x, y) {
+  return x >= minX && x <= maxX && y >= minY && y <= maxY;
+}
+
+function distanceFrom({ minX, maxX, minY, maxY }, x, y) {
+  return Math.hypot(Math.max(minX - x, x - maxX, 0), Math.max(minY - y, y - maxY, 0));
+}
+
+function isWildEncounterTile(x, y) {
+  return distanceFrom(VILLAGE_BOUNDS, x, y) >= WILD_MARGIN &&
+    distanceFrom(TRAINING_BOUNDS, x, y) >= WILD_MARGIN;
+}
+
 export function getZone(x, y) {
   x = Math.round(x);
   y = Math.round(y);
-  const village = VILLAGE_BOUNDS;
-  if (x >= village.minX && x <= village.maxX && y >= village.minY && y <= village.maxY) return ZONES.village;
-  const mineSouth = 38.5 + Math.sin(x * 0.19) * 3 + Math.sin(x * 0.37) * 1.5;
-  const mineEast = (y >= 24 ? 23 : 19) + Math.sin(y * 0.16) * 1.1;
+  if (contains(VILLAGE_BOUNDS, x, y)) return ZONES.village;
+  if (contains(TRAINING_BOUNDS, x, y)) return ZONES.training;
+  const mineSouth = 41 + Math.sin(x * 0.16) * 4 + Math.sin(x * 0.31) * 2;
+  const mineEast = (y >= 20 ? 12 : 14) + Math.sin(y * 0.13);
   if (x <= mineEast && y <= mineSouth) return ZONES.mine;
-  const forestSouth = 56 + Math.sin(x * 0.15) * 5 + Math.cos(x * 0.31) * 2;
-  if (y <= 23 || (x >= 40 && y <= forestSouth)) return ZONES.forest;
+  const forestSouth = 55 + Math.sin(x * 0.15) * 4 + Math.cos(x * 0.25) * 2;
+  if (y <= 17 || (x >= 48 && y <= forestSouth)) return ZONES.forest;
   return ZONES.meadow;
 }
 
@@ -34,19 +63,19 @@ export function isBossArea(x, y) {
 }
 
 const spawnGroups = {
-  mob_scarecrow: [[30, 43], [32, 44], [35, 43], [36, 46], [30, 46]],
-  mob_slime: [[26, 43], [29, 47], [32, 49], [25, 49], [33, 46], [29, 52], [-10, 48], [22, 64], [40, 67]],
-  mob_gremlin: [[38, 43], [37, 49], [36, 52], [31, 55], [23, 53], [21, 47], [-4, 66], [8, 74], [52, 69]],
-  mob_floating_eye: [[28, 55], [36, 56], [35, 59], [23, 57], [28, 73], [45, 76], [72, 68]],
-  mob_orc: [[42, 31], [44, 35], [42, 37], [41, 26], [28, 20], [36, 20], [46, 29], [43, 42], [63, 31], [36, -7]],
-  mob_orc_archer: [[46, 39], [47, 27], [42, 22], [48, 17], [38, 14], [49, 45], [68, 21], [52, -9]],
-  mob_dwarf: [[48, 33], [50, 39], [53, 32], [51, 22], [33, 13], [46, 13], [55, 42], [74, 37], [33, -11]],
-  mob_orc_fighter: [[55, 35], [55, 28], [58, 21], [53, 13], [44, 8], [29, 9], [53, 49], [72, 12], [69, 47]],
-  mob_skeleton: [[21, 32], [18, 36], [16, 31], [20, 25], [14, 26], [17, 22], [13, 34], [-5, 29], [-10, 17]],
-  mob_ghoul: [[11, 23], [14, 20], [9, 30], [18, 15], [13, 15], [8, 17], [-10, 5], [8, -10]],
-  mob_skeleton_archer: [[18, 18], [16, 11], [11, 14], [8, 21], [5, 26], [-12, -5], [14, -10]],
-  mob_spirit_toad: [[27, 17]],
-  boss_giant_skeleton_guard: [[10, 10]],
+  [TRAINING_DUMMY]: [[29, 54], [36, 54], [32, 57], [39, 58], [30, 60]],
+  mob_slime: [[18, 60], [20, 70], [25, 72], [17, 66], [33, 72], [42, 72], [-13, 58], [18, 80], [52, 73]],
+  mob_gremlin: [[48, 67], [51, 71], [38, 77], [29, 77], [15, 72], [17, 54], [-5, 77], [6, 87], [64, 80]],
+  mob_floating_eye: [[30, 82], [43, 80], [54, 79], [21, 77], [28, 91], [55, 92], [91, 81]],
+  mob_orc: [[58, 30], [59, 38], [56, 44], [56, 24], [34, 4], [41, 7], [64, 27], [61, 48], [75, 31], [39, -17]],
+  mob_orc_archer: [[63, 38], [63, 20], [55, 13], [65, 12], [49, 7], [68, 47], [85, 19], [68, -15]],
+  mob_dwarf: [[68, 31], [69, 41], [73, 34], [72, 23], [37, -2], [62, 3], [79, 43], [91, 35], [35, -23]],
+  mob_orc_fighter: [[77, 32], [75, 24], [78, 19], [68, 1], [57, -7], [25, -5], [82, 48], [88, 6], [94, 45]],
+  mob_skeleton: [[9, 34], [5, 39], [0, 32], [10, 25], [1, 24], [9, 17], [-1, 38], [-13, 33], [-19, 15]],
+  mob_ghoul: [[-4, 26], [0, 19], [-8, 29], [6, 15], [2, 11], [-7, 12], [-20, 3], [-5, -17]],
+  mob_skeleton_archer: [[2, 16], [6, 8], [-5, 6], [-11, 15], [-13, 24], [-23, -14], [5, -15]],
+  mob_spirit_toad: [[TOAD_SPAWN.x, TOAD_SPAWN.y]],
+  boss_giant_skeleton_guard: [[2, 4]],
 };
 
 export const SPAWNS = Object.freeze(Object.entries(spawnGroups).flatMap(([monsterId, coords]) =>
@@ -54,6 +83,7 @@ export const SPAWNS = Object.freeze(Object.entries(spawnGroups).flatMap(([monste
 
 const terrain = {
   village: ['tile_cobble_01', 'tile_cobble_02'],
+  training: ['tile_dirt_01', 'tile_dirt_01', 'tile_dirt_path'],
   meadow: ['tile_grass_01', 'tile_grass_02', 'tile_grass_flower'],
   forest: ['tile_dark_grass_01', 'tile_dark_grass_02'],
   mine: ['tile_rock_01', 'tile_rock_02', 'tile_rock_cracked'],
@@ -67,18 +97,19 @@ const cliffs = ['prop_cliff_01', 'prop_cliff_02', 'prop_cliff_03'];
 const understory = ['prop_fern_01', 'prop_thicket_01'];
 
 const routes = [
-  [[32.5, 24], [32.5, 21], [28, 18], [26, 16]],
-  [[32.5, 23], [32.5, 21], [30, 16], [29, 8], [34, 1], [34, -15]],
-  [[32.5, 39], [32.5, 47], [31, 54], [34, 62], [41, 67], [49, 66], [61, 67], [73, 71]],
-  [[39, 32.5], [44, 32.5], [49, 34], [55, 31], [62, 33], [68, 28], [78, 24]],
-  [[24, 32.5], [18, 32.5], [14, 30], [10, 27], [9, 20], [11, 14], [10, 10]],
-  [[10, 19], [2, 17], [-6, 19], [-15, 15]],
-  [[10, 10], [5, 4], [0, -2], [4, -12]],
-  [[31, 54], [26, 56], [23, 61], [18, 62], [15, 69], [6, 73], [-5, 67]],
-  [[68, 28], [64, 20], [64, 13], [61, 6], [54, 1], [42, 1], [34, 1]],
+  [[32.5, 18], [32.5, 15], [30, 10], [26, 7]],
+  [[32.5, 15], [36, 2], [37, -5], [44, -16], [45, -35]],
+  [[32.5, 47], [32.5, 64], [31, 70], [35, 79], [53, 89], [67, 91], [83, 88], [97, 92]],
+  [[47, 32.5], [54, 32.5], [61, 35], [70, 32], [84, 33], [95, 29], [103, 25]],
+  [[18, 32.5], [11, 32.5], [6, 27], [3, 20], [2, 4]],
+  [[2, 19], [-6, 18], [-17, 20], [-29, 14]],
+  [[2, 4], [-5, -3], [-12, -14], [-7, -30]],
+  [[31, 70], [23, 71], [13, 75], [6, 82], [-6, 85], [-26, 75]],
+  [[83, 33], [84, 20], [86, 6], [79, -3], [65, -5], [50, -5], [37, -5]],
 ];
 const roadSegments = routes.flatMap(path => path.slice(1).map((end, i) => [path[i], end]));
-const ponds = [[5.8, 55, 10, 7.5], [71, 75, 7.6, 5.1], [56, 9, 5.2, 3.6], [-6.5, 52, 3.6, 2.5]];
+const ponds = [[0, 57, 9, 6], [82, 73, 9, 8], [78, 9, 6, 4], [-22, 65, 6, 4],
+  [68, -22, 8, 5], [15, 97, 8, 4]];
 
 function noise(x, y, seed = 0) {
   let n = Math.imul(x + 131, 0x165667b1) ^ Math.imul(y - 107, 0x27d4eb2d) ^ Math.imul(seed, 0x9e3779b1);
@@ -131,14 +162,16 @@ function terrainCell(x, y) {
   const sample = noise(x, y, 10);
   const lake = waterDistance(x, y);
   const roadDistance = Math.min(...roadSegments.map(segment => segmentDistance(x, y, segment)));
-  const road = roadDistance <= 1.17 + sample * 0.27 || (x === 32 || x === 33) && y >= 39 && y <= 47;
-  const water = zone !== ZONES.village && lake < 0;
+  const road = roadDistance <= 1.17 + sample * 0.27 ;
+  const water = zone.zoneType !== 'safe' && lake < 0;
+  const garden = zone === ZONES.village && gardenBeds.some(bounds => contains(bounds, x, y));
   let tileId = sample < 0.72 ? options[0] : options[sample > 0.91 && options[2] ? 2 : 1];
   let surface = options[0];
   if (water) tileId = surface = 'tile_water_01';
-  else if (zone === ZONES.village && (x === 24 || y === 24 || x === 39 || y === 39)) tileId = 'tile_cobble_border';
-  else if (zone !== ZONES.village && road) tileId = surface = 'tile_dirt_path';
-  else if (x >= 29 && x <= 36 && y >= 42 && y <= 46) tileId = surface = 'tile_dirt_01';
+  else if (garden) tileId = surface = 'tile_grass_02';
+  else if (zone === ZONES.village && (x === VILLAGE_BOUNDS.minX || y === VILLAGE_BOUNDS.minY ||
+      x === VILLAGE_BOUNDS.maxX || y === VILLAGE_BOUNDS.maxY)) tileId = 'tile_cobble_border';
+  else if (zone.zoneType !== 'safe' && road) tileId = surface = 'tile_dirt_path';
   else if (isBossArea(x, y) && sample > 0.67) tileId = 'tile_rock_cracked';
   return { x, y, tileId, surface, zone, shade: 0, shore: lake < 1.95 && !water, blocked: water, road };
 }
@@ -166,7 +199,7 @@ function createMap() {
   const props = [];
   const reserved = new Set();
   const occupied = new Set();
-  const anchors = [...SPAWNS, ...Object.values(NPCS), VILLAGE_SPAWN, { x: 32, y: 32 }, { x: 8, y: 8 }, { x: 11, y: 45 }, TOAD_LANDING, { x: 26, y: 15 }];
+  const anchors = [...SPAWNS, ...Object.values(NPCS), VILLAGE_SPAWN, { x: 32, y: 32 }, MINE_ENTRY, TOAD_LANDING, TOAD_CAVE];
   const cells = Array.from({ length: MAP_SIZE ** 2 }, (_, i) =>
     terrainCell(MIN + i % MAP_SIZE, MIN + Math.floor(i / MAP_SIZE)));
 
@@ -175,8 +208,8 @@ function createMap() {
     return cells[index(x, y)];
   }
 
-  function prop(assetId, x, y, blocked = true, { scale = 1, mirrored = false, footprint = [[0, 0]] } = {}) {
-    props.push({ id: assetId + '@' + x + ',' + y, assetId, x, y, blocked, scale, mirrored });
+  function prop(assetId, x, y, blocked = true, { scale = 1, mirrored = false, offsetY = 0, footprint = [[0, 0]] } = {}) {
+    props.push({ id: assetId + '@' + x + ',' + y, assetId, x, y, blocked, scale, mirrored, offsetY });
     for (const [dx, dy] of footprint) {
       occupied.add(index(x + dx, y + dy));
       if (blocked) getTile(x + dx, y + dy).blocked = true;
@@ -192,43 +225,70 @@ function createMap() {
     }
   }
 
-  for (const side of [VILLAGE_BOUNDS.minX, VILLAGE_BOUNDS.maxX]) {
-    for (let i = VILLAGE_BOUNDS.minX; i <= VILLAGE_BOUNDS.maxX; i++) {
-      if (i === 32 || i === 33) continue;
-      const corner = i === VILLAGE_BOUNDS.minX || i === VILLAGE_BOUNDS.maxX;
-      prop(corner ? 'prop_fence_post' : 'prop_fence_se', i, side);
-      if (!corner) prop('prop_fence_sw', side, i);
+  function fence({ minX, maxX, minY, maxY }, includeNorth = true) {
+    for (const y of includeNorth ? [minY, maxY] : [maxY]) {
+      for (let x = minX + 1; x < maxX; x++) {
+        if (x < GATE_MIN || x > GATE_MAX) prop('prop_fence_se', x, y);
+      }
+    }
+    for (const x of [minX, maxX]) {
+      for (let y = minY; y <= maxY; y++) {
+        if (includeNorth && y >= GATE_MIN && y <= GATE_MAX) continue;
+        const post = y === maxY || includeNorth && y === minY;
+        prop(post ? 'prop_fence_post' : 'prop_fence_sw', x, y);
+      }
     }
   }
-  prop('prop_well', 32, 32);
-  prop('prop_monolith', 32, 28);
-  const terrace = [[0, 0], [-1, 0]];
-  const square = [...terrace, [0, -1], [-1, -1]];
-  prop('prop_scripture_pavilion', 37, 27, true, { footprint: square });
-  prop('prop_alchemy_hall', 29, 29, true, { footprint: terrace });
-  prop('prop_forge_hall', 27, 31, true, { footprint: terrace });
-  prop('prop_treasure_shop', 37, 31, true, { footprint: terrace });
-  prop('prop_spirit_storehouse', 27, 37, true, { footprint: square });
-  prop('prop_teleport_array', 28, 27, false);
-  prop('prop_mine_entrance', 26, 15, true, { scale: 0.7 });
-  prop('prop_bones_01', 25, 16, false);
-  prop('prop_mine_entrance', 8, 8);
-  for (const y of [42, 44, 45, 47]) {
-    prop('prop_fence_sw', 28, y);
-    prop('prop_fence_sw', 37, y);
+
+  function building(assetId, x, y, depth, scale, facing) {
+    const mirrored = facing === 'se';
+    const footprint = Array.from({ length: 4 * depth }, (_, i) => {
+      const front = -(i % 4);
+      const side = -Math.floor(i / 4);
+      return mirrored ? [side, front] : [front, side];
+    });
+    // The sprite's near corner is 13 logical pixels below its anchor at scale 1.
+    // Align it with the near edge of the frontmost collision tile.
+    prop(assetId, x, y, true, { scale, footprint, mirrored, offsetY: 16 - 13 * scale });
+    for (const front of [-2, -1]) {
+      const approach = getTile(x + (mirrored ? 1 : front), y + (mirrored ? front : 1));
+      approach.tileId = 'tile_cobble_border';
+      approach.surface = terrain.village[0];
+    }
   }
-  for (const x of [30, 35, 36]) prop('prop_fence_se', x, 47);
-  prop('prop_training_dummy_rack', 35, 42);
-  for (const [x, y] of [[31, 25], [34, 25], [26, 16], [31, 38], [34, 38], [25, 31], [38, 34],
-    [41, 30], [46, 23], [11, 9], [7, 9], [27, 56], [43, 66], [56, 31], [65, 29], [-4, 19]]) {
+
+  fence(VILLAGE_BOUNDS);
+  fence(TRAINING_BOUNDS, false);
+  prop('prop_well', 32, 32, true, { scale: 1.18 });
+  prop('prop_monolith', NPCS.prop_monolith.x, NPCS.prop_monolith.y);
+  building('prop_scripture_pavilion', 44, 25, 4, 2.24, 'sw');
+  building('prop_alchemy_hall', 25, 24, 2, 2.28, 'se');
+  building('prop_forge_hall', 25, 41, 2, 2.28, 'se');
+  building('prop_treasure_shop', 44, 38, 2, 2.28, 'sw');
+  building('prop_spirit_storehouse', 24, 33, 4, 2.24, 'se');
+  prop('prop_teleport_array', NPCS.npc_arraymaster.x, NPCS.npc_arraymaster.y, false, { scale: 1.2 });
+  prop('prop_mine_entrance', TOAD_CAVE.x, TOAD_CAVE.y, true, { scale: 1.18 });
+  prop('prop_bones_01', TOAD_CAVE.x - 1, TOAD_CAVE.y + 1, false);
+  prop('prop_mine_entrance', MINE_ENTRY.x, MINE_ENTRY.y, true, { scale: 1.4 });
+  prop('prop_training_dummy_rack', 39, 51);
+  prop('prop_training_dummy_rack', 27, 59);
+  for (const [asset, x, y] of [
+    ['prop_tree_pine_04', 20, 28], ['prop_tree_oak_03', 27, 21],
+    ['prop_tree_pine_03', 45, 28], ['prop_tree_birch_01', 29, 43],
+    ['prop_tree_oak_02', 40, 45], ['prop_fern_01', 20, 30],
+    ['prop_thicket_01', 29, 21], ['prop_thicket_01', 38, 45],
+  ]) prop(asset, x, y, asset.includes('tree'));
+
+  for (const [x, y] of [[30, 19], [35, 19], [25, 7], [30, 46], [35, 46], [19, 30],
+    [19, 35], [46, 30], [46, 35], [26, 50], [41, 50], [30, 62], [35, 62], [27, 67],
+    [38, 69], [53, 30], [61, 33], [10, 30], [0, 4]]) {
     prop('prop_torch', x, y, false);
   }
 
   for (const cell of cells) {
     const { x, y, zone } = cell;
     const key = index(x, y);
-    if (zone === ZONES.village || reserved.has(key) || occupied.has(key) ||
-        x >= 8 && x <= 14 && y >= 8 && y <= 13 || x >= 28 && x <= 36 && y >= 40 && y <= 48) continue;
+    if (zone.zoneType === 'safe' || reserved.has(key) || occupied.has(key) || isBossArea(x, y)) continue;
     const edge = rimDepth(x, y);
     const cluster = Math.sin(x * 0.20 + y * 0.07) * Math.cos(y * 0.19 - x * 0.03) * 0.09;
     const sample = noise(x, y, 12);
@@ -272,8 +332,8 @@ function createMap() {
 
   return {
     width: MAP_SIZE, height: MAP_SIZE, ...MAP_BOUNDS, cells, props, spawns: SPAWNS,
-    village: VILLAGE_BOUNDS,
-    getTile, getZone, sceneryTile,
+    village: VILLAGE_BOUNDS, training: TRAINING_BOUNDS,
+    getTile, getZone, sceneryTile, isWildEncounterTile,
     isWalkable(x, y) { return getTile(x, y)?.blocked === false; },
   };
 }

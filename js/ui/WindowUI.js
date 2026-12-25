@@ -12,7 +12,7 @@ const NPC_WINDOWS = ['npc', 'shop', 'monolith', 'quest-npc'];
 
 const rightDock = (offset) => (w, ht) => ({
   left: window.innerWidth - EDGE - offset - w,
-  top: window.innerHeight - 210 - ht,
+  top: Math.max(EDGE, window.innerHeight - 274 - ht),
 });
 
 // ---- 儲物袋 ----
@@ -22,7 +22,7 @@ class InventoryWindow extends FloatingWindow {
   #selected = null;
 
   constructor(ui) {
-    super(ui, { id: 'inventory', title: '儲物袋', width: 236, position: rightDock(0) });
+    super(ui, { id: 'inventory', title: '儲物袋', width: 328, position: rightDock(0) });
     this.countEl = h('span', { class: 'num' });
     this.adenaEl = h('span', { class: 'num text-gold' });
     this.hintEl = h('div', { class: 'window-hint' });
@@ -122,7 +122,7 @@ class EquipmentWindow extends FloatingWindow {
   #slots = new Map();
 
   constructor(ui) {
-    super(ui, { id: 'equipment', title: '裝備', width: 240, position: rightDock(244) });
+    super(ui, { id: 'equipment', title: '裝備', width: 328, position: rightDock(338) });
     const doll = h('div', { class: 'paperdoll' });
     for (const name of PAPERDOLL) {
       if (!name) {
@@ -212,7 +212,7 @@ const DERIVED_ROWS = [
 
 class CharacterWindow extends FloatingWindow {
   constructor(ui) {
-    super(ui, { id: 'character', title: '角色屬性', width: 260, position: () => ({ left: 24, top: 40 }) });
+    super(ui, { id: 'character', title: '角色屬性', width: 348, position: () => ({ left: 20, top: 20 }) });
     this.headEl = h('div', { class: 'char-head' });
     this.lawfulEl = h('span', { class: 'num' });
     this.lawfulFill = h('div', { class: 'bar-fill' });
@@ -274,7 +274,7 @@ class SkillsWindow extends FloatingWindow {
   #key = '';
 
   constructor(ui) {
-    super(ui, { id: 'skills', title: '技能', width: 280, position: () => ({ left: 300, top: 40 }) });
+    super(ui, { id: 'skills', title: '技能', width: 386, position: () => ({ left: 384, top: 20 }) });
     this.list = h('div', { class: 'skill-list' });
     this.body.append(this.list, h('div', { class: 'window-hint', text: '點擊施放・右鍵指派熱鍵・可拖曳至快捷列' }));
   }

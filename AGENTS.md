@@ -34,8 +34,8 @@ UI 另由 `items.js` 匯入 `WEAPON_TYPES`、`STAFF_STRIKE`，由 `skills.js` �
 ### 2.1 生命週期與存檔
 | 方法 | 說明 |
 | :--- | :--- |
-| `getSaveInfo()` | `{ status: 'none'\|'ok'\|'corrupt', summary?: { name, classId, level, realm, zoneName, adena, savedAt } }`；毀損時須已完成備份 |
-| `newGame({ name })` | 建立外門弟子並寫入存檔，回傳玩家快照 |
+| `getSaveInfo()` | `{ status: 'none'\|'ok'\|'corrupt', summary?: { name, classId, gender, level, realm, zoneName, adena, savedAt } }`。毀損時須已完成備份 |
+| `newGame({ name, gender })` | 建立外門弟子並寫入存檔，回傳玩家快照。`gender` 為 `male` 或 `female` |
 | `continueGame()` | 讀檔，回傳玩家快照；失敗回傳 `null` |
 | `stop()` | 返回標題，清空世界 |
 | `update(dt)` | `dt` 單位為秒，已限制 `<= 0.05` |
@@ -89,9 +89,9 @@ UI 另由 `items.js` 匯入 `WEAPON_TYPES`、`STAFF_STRIKE`，由 `skills.js` �
 | `getSellPrice(uid)` | 單件收購價（含祭煉加價）；不可賣為 `0` |
 | `getEnchantChance(scrollUid, target)` | `0`～`1` |
 | `getStatsLog()` | `{ playTimeSec, monstersKilled, bossKilled, maxEnchantReached, itemsBroken, adenaEarned, deaths, victoryAt, killsById: { [monsterId]: n } }`，其中 `victoryAt` 為首次通關時的遊戲秒數或 `null` |
-| `getMapInfo()` | `{ width, height, minX, minY, village: { minX, minY, maxX, maxY } }`。小地圖以原點偏移換算座標並繪製安全區 |
-| `getTerrain(gx, gy)` | `'village'\|'grass'\|'forest'\|'rock'\|'path'\|'water'\|'blocked'`，供小地圖底圖 |
-| `getRadar()` | `{ player: {x, y, dx, dy}\|null, npcs: [{x, y}], questTarget: {x, y}\|null, monsters: [{x, y, isBoss}] }`。`x, y` 為原世界連續座標，整數加 0.5 為格心，`dx, dy` 為網格朝向 |
+| `getMapInfo()` | `{ width, height, minX, minY, village, training }`。兩處安全區各提供 `{ minX, minY, maxX, maxY }`，小地圖依原點偏移換算座標 |
+| `getTerrain(gx, gy)` | `'village'\|'training'\|'grass'\|'forest'\|'rock'\|'path'\|'water'\|'blocked'`，供小地圖底圖 |
+| `getRadar()` | `{ player: {x, y, dx, dy}\|null, npcs: [{x, y}], questTarget: {x, y}\|null, monsters: [{x, y, isBoss, isTraining}] }`。`x, y` 為原世界連續座標，整數加 0.5 為格心，`dx, dy` 為網格朝向 |
 | `getMusicInfo()` **（增補）** | `{ id, title, subtitle, enabled, volume, manualTrackId, tracks }`，供系統選單顯示與選曲。換曲時另發 `music:change` |
 
 小地圖底圖取樣先加上 `minX`／`minY`；從世界座標繪製雷達點與安全區時先減去原點。存檔結構見 [遊戲規格的存檔章節](code_artifact.md#4-模組與存檔)。
@@ -99,7 +99,7 @@ UI 另由 `items.js` 匯入 `WEAPON_TYPES`、`STAFF_STRIKE`，由 `skills.js` �
 ```js
 // 玩家快照
 {
-  name, classId, level, exp, expToNext, realm, hp, maxHp, mp, maxMp, adena, lawful, freeStatPoints, jadePendant, weaponType, dmgType, attackRange, attackInterval, x, y,
+  name, classId, gender, level, exp, expToNext, realm, hp, maxHp, mp, maxMp, adena, lawful, freeStatPoints, jadePendant, weaponType, dmgType, attackRange, attackInterval, x, y,
   stats:      { str, dex, int, con, wis },   // 不含裝備
   bonusStats: { str, dex, int, con, wis },   // 裝備加成
   derived: { ac, dmgReduction, meleeMin, meleeMax, rangedMin, rangedMax,
@@ -130,7 +130,7 @@ UI 另由 `items.js` 匯入 `WEAPON_TYPES`、`STAFF_STRIKE`，由 `skills.js` �
 * **技能**：`{ id, name, classId, unlockLevel, mpCost, cooldownSec, range, desc, icon }`。`range` 為 `0` 表示對自身施放。
 * **身分**：`{ id, name, desc, spriteId, baseStats, baseHp, baseMp, hpGrowth, mpGrowth, equipment, supplies, adena, hotbar }`。新角色一律為 `novice`；`knight`、`elf`、`mage` 只供舊存檔使用。
 * **怪物 `zone`**：`'grassland' | 'forest' | 'mine'`。
-* **NPC**：`{ id, type, title, name, x, y, dialogue, shopItems? }`。
+* **NPC**：`{ id, type, title, name, x, y, direction, dialogue, shopItems? }`。`direction` 是站位的預設朝向。
 * **任務與百科**：見 `ai_agent.md` 第 5.3 節。
 
 ## 4. 誰負責回饋，避免重複

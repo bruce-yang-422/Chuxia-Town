@@ -3,7 +3,7 @@
 import { h, button } from './dom.js';
 
 const TERRAIN_COLORS = {
-  village: '#6e6a63', grass: '#4e6e3a', forest: '#2e452c', rock: '#3b3d42',
+  village: '#6e6a63', training: '#826c4c', grass: '#4e6e3a', forest: '#2e452c', rock: '#3b3d42',
   path: '#7c684c', water: '#17324a', blocked: '#26302a',
 };
 
@@ -92,17 +92,20 @@ export class MinimapUI {
     this.resize();
     const ctx = this.#canvas.getContext('2d');
     const size = this.#canvas.width;
-    const { width, height, minX, minY, village } = this.#map;
+    const { width, height, minX, minY, village, training } = this.#map;
     const kx = size / width;
     const ky = size / height;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.#terrain, 0, 0, size, size);
-    ctx.strokeStyle = '#4da6ff';
     ctx.lineWidth = 1;
-    if (village) {
-      ctx.strokeRect((village.minX - minX) * kx + 0.5, (village.minY - minY) * ky + 0.5,
-        (village.maxX - village.minX + 1) * kx - 1, (village.maxY - village.minY + 1) * ky - 1);
-    }
+    const outline = (bounds, color) => {
+      if (!bounds) return;
+      ctx.strokeStyle = color;
+      ctx.strokeRect((bounds.minX - minX) * kx + 0.5, (bounds.minY - minY) * ky + 0.5,
+        (bounds.maxX - bounds.minX + 1) * kx - 1, (bounds.maxY - bounds.minY + 1) * ky - 1);
+    };
+    outline(village, '#4da6ff');
+    outline(training, '#e8c77d');
 
     const dot = (x, y, radius, color) => {
       ctx.fillStyle = color;
@@ -115,7 +118,7 @@ export class MinimapUI {
     for (const npc of npcs) dot(npc.x, npc.y, 2, '#ffd700');
     for (const mob of monsters) {
       if (mob.isBoss) dot(mob.x, mob.y, 4 + Math.sin(now / 200) * 1.2, '#e040fb');
-      else dot(mob.x, mob.y, 1.5, '#ff4d4d');
+      else dot(mob.x, mob.y, 1.5, mob.isTraining ? '#ead393' : '#ff4d4d');
     }
     if (questTarget) {
       ctx.strokeStyle = '#ffe299';

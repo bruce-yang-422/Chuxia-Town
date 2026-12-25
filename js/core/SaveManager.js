@@ -1,4 +1,4 @@
-import { CLASSES, EXP_TO_NEXT, MAX_LEVEL, STAT_KEYS } from '../data/classes.js';
+import { CLASSES, EXP_TO_NEXT, MAX_LEVEL, STAT_KEYS, getCharacterGender } from '../data/classes.js';
 import { ITEMS, EQUIPMENT_SLOTS, MAX_INVENTORY_SLOTS, MAX_STACK } from '../data/items.js';
 import { BUFFS, SKILLS } from '../data/skills.js';
 import { MAP, VILLAGE_SPAWN } from '../data/mapData.js';
@@ -153,7 +153,8 @@ export function parseSave(raw) {
   return {
     saveVersion: SAVE_VERSION, savedAt: number(save.savedAt) ? save.savedAt : 0, statsLog,
     player: {
-      name: player.name, classId: player.classId, level: player.level, exp: player.exp,
+      name: player.name, classId: player.classId, gender: getCharacterGender(player.classId, player.gender),
+      level: player.level, exp: player.exp,
       hp: player.hp, mp: player.mp, adena: player.adena, lawful: player.lawful,
       freeStatPoints: player.freeStatPoints, stats: Object.fromEntries(STAT_KEYS.map(key => [key, player.stats[key]])),
       position: { x: position.x, y: position.y }, equipment, inventory, hotbar, buffs, quests,

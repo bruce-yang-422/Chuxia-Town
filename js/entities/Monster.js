@@ -1,3 +1,4 @@
+import { TRAINING_DUMMY } from '../data/mapData.js';
 import Entity from './Entity.js';
 import { MONSTERS } from '../data/monsters.js';
 import { distance } from '../core/IsoMath.js';
@@ -96,6 +97,10 @@ export class Monster extends Entity {
     }
     const { player, map } = world;
     this.updateBuffs(dt);
+    if (this.monsterId === TRAINING_DUMMY) {
+      this.updateMotion(dt, 0);
+      return;
+    }
     const safe = map.getZone(player.x, player.y).zoneType === 'safe';
     const monsterZone = map.getZone(this.x, this.y).zoneType;
     const range = distance(this, player);
@@ -104,7 +109,7 @@ export class Monster extends Entity {
     this.attackCooldown = Math.max(0, this.attackCooldown - dt);
     this.repath = Math.max(0, this.repath - dt);
 
-    if (this.invulnerable || monsterZone === 'safe' || (engaged &&
+    if (this.invulnerable || !world.isMonsterWalkable(Math.round(this.x), Math.round(this.y)) || (engaged &&
         (safe || !player.alive || distance(this, this.home) > 12))) {
       this.returnHome(world);
     } else if (engaged && !this.stunned) {
