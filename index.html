@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>隱藏之谷 Hidden Valley</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/lineage-ui.css">
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="world-overlay">
+    <div id="vignette"></div>
+    <div id="lowhp-vignette"></div>
+    <div id="target-frame" class="lineage-panel"></div>
+  </div>
+
+  <div id="hud-layer">
+    <section id="zone-hud" aria-label="區域與狀態"></section>
+    <section id="system-log" class="lineage-panel" aria-label="系統訊息"></section>
+    <section id="status-panel" class="lineage-panel" aria-label="角色狀態"></section>
+    <section id="hotbar" aria-label="快捷列"></section>
+    <section id="minimap-panel" class="lineage-panel" aria-label="小地圖"></section>
+  </div>
+
+  <div id="window-layer"></div>
+  <div id="enchant-banner" role="status" hidden></div>
+  <div id="global-tooltip" role="tooltip" hidden></div>
+  <div id="drag-ghost" hidden></div>
+  <div id="modal-layer"></div>
+  <div id="screen-flash"></div>
+
+  <div id="boot-screen"><p id="boot-message">載入中…</p></div>
+
+  <script>
+    // file:// 會阻擋 ES Modules，模組程式碼根本不會執行，只能在這裡提示
+    if (location.protocol === 'file:') {
+      document.getElementById('boot-message').textContent =
+        '請透過本機伺服器開啟：在專案目錄執行 python -m http.server 8080，再前往 http://localhost:8080/';
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

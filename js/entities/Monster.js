@@ -1,0 +1,166 @@
+import Entity from './Entity.js';
+import { MONSTERS } from '../data/monsters.js';
+import { distance } from '../core/IsoMath.js';
+
+export class Monster extends Entity {
+  state = 'IDLE';
+  attackCooldown = 0;
+  repath = 0;
+  triggered = false;
+  summoned = false;
+  chargingSkill = null;
+  deadTime = 0;
+
+  constructor(spawn) {
+    const data = MONSTERS[spawn.monsterId];
+    super({ ...spawn, name: data.name, spriteId: data.id });
+    this.data = data;
+    this.monsterId = data.id;
+    this.home = { x: spawn.x, y: spawn.y };
+    this.maxHp = this.hp = data.hp;
+    this.level = data.level;
+    this.ac = data.ac;
+    this.isBoss = data.isBoss;
+    this.owner = spawn.owner ?? null;
+    this.wanderTime = 2 + (spawn.x + spawn.y) % 5;
+    this.specialTime = data.warning?.interval ?? Infinity;
+  }
+
+  get invulnerable() { return this.state === 'RETURN'; }
+  get attackInterval() { return this.data.attackInterval / this.buffMultiplier('attack'); }
+
+  getTarget() {
+    return { id: this.id, name: this.name, level: this.level, hp: this.hp, maxHp: this.maxHp,
+      isBoss: this.isBoss, debuffs: this.getBuffs().filter(buff => buff.isDebuff),
+      chargingSkill: this.chargingSkill && { ...this.chargingSkill } };
+  }
+
+  noteHit(world) {
+    this.triggered = this.data.aggro !== 'none';
+    if (this.data.warning && !this.summoned && this.hp > 0 && this.hp < this.maxHp / 2) {
+      this.summoned = true;
+      world.summonSkeletons(this);
+    }
+  }
+
+  die() {
+    this.hp = 0;
+    this.alive = false;
+    this.state = 'DEAD';
+    this.deadTime = 0;
+    this.stop();
+    this.chargingSkill = null;
+    this.animate('death');
+  }
+
+  resetEncounter(world) {
+    this.teleport(this.home.x, this.home.y);
+    this.buffs.clear();
+    this.hp = this.maxHp;
+    this.alive = true;
+    this.state = 'IDLE';
+    this.triggered = false;
+    this.summoned = false;
+    this.chargingSkill = null;
+    this.specialTime = this.data.warning?.interval ?? Infinity;
+    this.attackCooldown = 0;
+    this.repath = 0;
+    this.wanderTime = 2;
+    if (this.isBoss) world.dismissSummons(this);
+    this.animate('idle');
+  }
+
+  returnHome(world) {
+    if (!this.invulnerable) {
+      this.state = 'RETURN';
+      this.chargingSkill = null;
+      this.buffs.clear();
+      this.stop();
+      this.repath = 0;
+      if (this.isBoss) world.dismissSummons(this);
+    }
+    if (distance(this, this.home) < 0.06) {
+      this.resetEncounter(world);
+    } else if (!this.path.length) {
+      // If a displaced monster has no path home, recover to its designated spawn.
+      if (!this.setPath(world.pathTo(this, this.home, 0, { monster: true }))) this.resetEncounter(world);
+    }
+  }
+
+  update(dt, world) {
+    if (!this.alive) {
+      this.deadTime += dt;
+      this.updateMotion(dt, 0);
+      if (!this.owner && this.deadTime >= this.data.respawnSec) this.resetEncounter(world);
+      return;
+    }
+    const { player, map } = world;
+    this.updateBuffs(dt);
+    const safe = map.getZone(player.x, player.y).zoneType === 'safe';
+    const monsterZone = map.getZone(this.x, this.y).zoneType;
+    const range = distance(this, player);
+    const aggroRange = monsterZone === 'combat' ? 7 : 5;
+    const engaged = this.triggered || (this.data.aggro === 'active' && player.alive && !safe && range <= aggroRange);
+    this.attackCooldown = Math.max(0, this.attackCooldown - dt);
+    this.repath = Math.max(0, this.repath - dt);
+
+    if (this.invulnerable || monsterZone === 'safe' || (engaged &&
+        (safe || !player.alive || distance(this, this.home) > 12))) {
+      this.returnHome(world);
+    } else if (engaged && !this.stunned) {
+      this.triggered = true;
+      if (this.updateSpecial(dt, world)) {
+        this.stop();
+      } else if (range <= this.data.attackRange && world.hasLineOfSight(this, player)) {
+        this.state = 'ATTACK';
+        this.stop();
+        this.face(player);
+        if (this.attackCooldown === 0) world.combat.monsterAttack(this, player);
+      } else {
+        this.state = 'CHASE';
+        if (this.repath === 0) {
+          const goal = Math.max(1, this.data.attackRange - 0.25);
+          this.setPath(world.pathTo(this, player, goal, {
+            monster: true, accepts: point => world.hasLineOfSight(point, player),
+          }));
+          this.repath = 0.35;
+        }
+      }
+    } else if (!this.stunned && !this.chargingSkill && this.data.moveSpeed && !this.owner && !this.isBoss) {
+      this.state = 'IDLE';
+      this.wanderTime -= dt;
+      if (this.wanderTime <= 0 && !this.path.length) {
+        const nearby = world.nearbyWalkable(this.home, 3, true);
+        if (nearby.length) this.setPath(world.pathTo(this, nearby[Math.floor(world.random() * nearby.length)], 0, { monster: true }));
+        this.wanderTime = 3 + world.random() * 5;
+      }
+    }
+    const movement = this.invulnerable ? 1.4 : this.state === 'IDLE' ? 0.5 : 1;
+    this.updateMotion(dt, this.data.moveSpeed * movement * this.buffMultiplier('movement'));
+    if (this.invulnerable && distance(this, this.home) < 0.06) this.resetEncounter(world);
+  }
+
+  updateSpecial(dt, world) {
+    const warning = this.data.warning;
+    if (!warning) return false;
+    this.specialTime -= dt;
+    if (this.chargingSkill) {
+      this.chargingSkill.remainingSec -= dt;
+      if (this.chargingSkill.remainingSec <= 0) {
+        const { x, y } = this.chargingSkill;
+        this.chargingSkill = null;
+        this.animate('attack', 0.5);
+        world.combat.bossSlam(this, { x, y }, warning);
+      }
+      return true;
+    }
+    if (this.specialTime > 0) return false;
+    this.specialTime += warning.interval;
+    this.chargingSkill = { id: 'boss_slam', name: '骨鎚碎地', x: this.x, y: this.y,
+      radius: warning.radius, remainingSec: warning.duration, duration: warning.duration };
+    world.log('boss', '[巨型骷髏警衛] 骨鎚碎地！');
+    return true;
+  }
+}
+
+export default Monster;

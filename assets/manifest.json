@@ -1,0 +1,2309 @@
+{
+  "version": "1.0.0",
+  "tileSize": {
+    "w": 64,
+    "h": 32
+  },
+  "tiles": {
+    "tile_grass_01": {
+      "src": "assets/tiles/tile_grass_01.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "tile_grass_02": {
+      "src": "assets/tiles/tile_grass_02.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "tile_grass_flower": {
+      "src": "assets/tiles/tile_grass_flower.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "tile_dark_grass_01": {
+      "src": "assets/tiles/tile_dark_grass_01.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "tile_dark_grass_02": {
+      "src": "assets/tiles/tile_dark_grass_02.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "tile_dirt_01": {
+      "src": "assets/tiles/tile_dirt_01.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "tile_dirt_path": {
+      "src": "assets/tiles/tile_dirt_path.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "tile_cobble_01": {
+      "src": "assets/tiles/tile_cobble_01.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "tile_cobble_02": {
+      "src": "assets/tiles/tile_cobble_02.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "tile_cobble_border": {
+      "src": "assets/tiles/tile_cobble_border.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "tile_rock_01": {
+      "src": "assets/tiles/tile_rock_01.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "tile_rock_02": {
+      "src": "assets/tiles/tile_rock_02.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "tile_rock_cracked": {
+      "src": "assets/tiles/tile_rock_cracked.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "tile_water_01": {
+      "src": "assets/tiles/tile_water_01.png",
+      "format": "png",
+      "w": 64,
+      "h": 32,
+      "frames": 2,
+      "fps": 2,
+      "pixelRatio": 4
+    }
+  },
+  "props": {
+    "prop_well": {
+      "src": "assets/props/prop_well.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pivot": [
+        32,
+        48
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_fence_se": {
+      "src": "assets/props/prop_fence_se.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pivot": [
+        32,
+        48
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_fence_sw": {
+      "src": "assets/props/prop_fence_sw.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pivot": [
+        32,
+        48
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_fence_post": {
+      "src": "assets/props/prop_fence_post.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pivot": [
+        32,
+        48
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_training_dummy_rack": {
+      "src": "assets/props/prop_training_dummy_rack.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pivot": [
+        32,
+        48
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_pine_01": {
+      "src": "assets/props/prop_tree_pine_01.png",
+      "format": "png",
+      "w": 128,
+      "h": 128,
+      "pivot": [
+        64,
+        108
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_oak_01": {
+      "src": "assets/props/prop_tree_oak_01.png",
+      "format": "png",
+      "w": 128,
+      "h": 128,
+      "pivot": [
+        64,
+        108
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_dead_01": {
+      "src": "assets/props/prop_tree_dead_01.png",
+      "format": "png",
+      "w": 128,
+      "h": 128,
+      "pivot": [
+        64,
+        108
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_rock_small": {
+      "src": "assets/props/prop_rock_small.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pivot": [
+        32,
+        48
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_rock_large": {
+      "src": "assets/props/prop_rock_large.png",
+      "format": "png",
+      "w": 96,
+      "h": 96,
+      "pivot": [
+        48,
+        76
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_torch": {
+      "src": "assets/props/prop_torch.png",
+      "format": "png",
+      "w": 32,
+      "h": 64,
+      "pivot": [
+        16,
+        54
+      ],
+      "frames": 4,
+      "fps": 8,
+      "pixelRatio": 4
+    },
+    "prop_monolith": {
+      "src": "assets/props/prop_monolith.png",
+      "format": "png",
+      "w": 64,
+      "h": 96,
+      "pivot": [
+        32,
+        80
+      ],
+      "frames": 2,
+      "fps": 2,
+      "pixelRatio": 4
+    },
+    "prop_stall_weapon": {
+      "src": "assets/props/prop_stall_weapon.png",
+      "format": "png",
+      "w": 128,
+      "h": 96,
+      "pivot": [
+        64,
+        78
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_stall_potion": {
+      "src": "assets/props/prop_stall_potion.png",
+      "format": "png",
+      "w": 128,
+      "h": 96,
+      "pivot": [
+        64,
+        78
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_mine_entrance": {
+      "src": "assets/props/prop_mine_entrance.png",
+      "format": "png",
+      "w": 192,
+      "h": 160,
+      "pivot": [
+        96,
+        134
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_bones_01": {
+      "src": "assets/props/prop_bones_01.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pivot": [
+        32,
+        48
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_gravestone": {
+      "src": "assets/props/prop_gravestone.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pivot": [
+        32,
+        48
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_pine_02": {
+      "src": "assets/props/prop_tree_pine_02.png",
+      "format": "png",
+      "w": 132,
+      "h": 144,
+      "pivot": [
+        66,
+        124
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_pine_03": {
+      "src": "assets/props/prop_tree_pine_03.png",
+      "format": "png",
+      "w": 140,
+      "h": 136,
+      "pivot": [
+        70,
+        116
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_pine_04": {
+      "src": "assets/props/prop_tree_pine_04.png",
+      "format": "png",
+      "w": 128,
+      "h": 120,
+      "pivot": [
+        64,
+        103
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_pine_05": {
+      "src": "assets/props/prop_tree_pine_05.png",
+      "format": "png",
+      "w": 138,
+      "h": 142,
+      "pivot": [
+        69,
+        122
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_pine_06": {
+      "src": "assets/props/prop_tree_pine_06.png",
+      "format": "png",
+      "w": 128,
+      "h": 130,
+      "pivot": [
+        64,
+        111
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_pine_07": {
+      "src": "assets/props/prop_tree_pine_07.png",
+      "format": "png",
+      "w": 144,
+      "h": 136,
+      "pivot": [
+        72,
+        118
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_oak_02": {
+      "src": "assets/props/prop_tree_oak_02.png",
+      "format": "png",
+      "w": 144,
+      "h": 136,
+      "pivot": [
+        72,
+        117
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_oak_03": {
+      "src": "assets/props/prop_tree_oak_03.png",
+      "format": "png",
+      "w": 136,
+      "h": 132,
+      "pivot": [
+        68,
+        115
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_oak_04": {
+      "src": "assets/props/prop_tree_oak_04.png",
+      "format": "png",
+      "w": 144,
+      "h": 136,
+      "pivot": [
+        72,
+        117
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_birch_01": {
+      "src": "assets/props/prop_tree_birch_01.png",
+      "format": "png",
+      "w": 126,
+      "h": 146,
+      "pivot": [
+        63,
+        127
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_dead_02": {
+      "src": "assets/props/prop_tree_dead_02.png",
+      "format": "png",
+      "w": 144,
+      "h": 134,
+      "pivot": [
+        72,
+        116
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_tree_dead_03": {
+      "src": "assets/props/prop_tree_dead_03.png",
+      "format": "png",
+      "w": 120,
+      "h": 125,
+      "pivot": [
+        60,
+        109
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_fern_01": {
+      "src": "assets/props/prop_fern_01.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pivot": [
+        32,
+        48
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_reeds_01": {
+      "src": "assets/props/prop_reeds_01.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pivot": [
+        32,
+        48
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_thicket_01": {
+      "src": "assets/props/prop_thicket_01.png",
+      "format": "png",
+      "w": 72,
+      "h": 65,
+      "pivot": [
+        36,
+        49
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_cliff_01": {
+      "src": "assets/props/prop_cliff_01.png",
+      "format": "png",
+      "w": 162,
+      "h": 153,
+      "pivot": [
+        81,
+        129
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_cliff_02": {
+      "src": "assets/props/prop_cliff_02.png",
+      "format": "png",
+      "w": 162,
+      "h": 126,
+      "pivot": [
+        81,
+        103
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    },
+    "prop_cliff_03": {
+      "src": "assets/props/prop_cliff_03.png",
+      "format": "png",
+      "w": 162,
+      "h": 160,
+      "pivot": [
+        81,
+        135
+      ],
+      "frames": 1,
+      "pixelRatio": 4
+    }
+  },
+  "sprites": {
+    "char_knight": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/characters/char_knight_se.png",
+        "ne": "assets/characters/char_knight_ne.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "char_elf": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/characters/char_elf_se.png",
+        "ne": "assets/characters/char_elf_ne.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "char_mage": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/characters/char_mage_se.png",
+        "ne": "assets/characters/char_mage_ne.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "npc_healer": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/npcs/npc_healer_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        }
+      },
+      "pixelRatio": 4
+    },
+    "npc_blacksmith": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/npcs/npc_blacksmith_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        }
+      },
+      "pixelRatio": 4
+    },
+    "npc_merchant": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/npcs/npc_merchant_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        }
+      },
+      "pixelRatio": 4
+    },
+    "poly_death_knight": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/characters/poly_death_knight_se.png",
+        "ne": "assets/characters/poly_death_knight_ne.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "poly_dark_elf": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/characters/poly_dark_elf_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "poly_archmage": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/characters/poly_archmage_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "mob_scarecrow": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/monsters/mob_scarecrow_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "mob_slime": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/monsters/mob_slime_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "mob_gremlin": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/monsters/mob_gremlin_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "mob_floating_eye": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/monsters/mob_floating_eye_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "mob_orc": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/monsters/mob_orc_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "mob_orc_archer": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/monsters/mob_orc_archer_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "mob_dwarf": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/monsters/mob_dwarf_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "mob_orc_fighter": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/monsters/mob_orc_fighter_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "mob_skeleton": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/monsters/mob_skeleton_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "mob_ghoul": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/monsters/mob_ghoul_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "mob_skeleton_archer": {
+      "format": "png",
+      "frameW": 64,
+      "frameH": 64,
+      "pivot": [
+        32,
+        54
+      ],
+      "directions": {
+        "se": "assets/monsters/mob_skeleton_archer_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 10,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 7,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    },
+    "boss_giant_skeleton_guard": {
+      "format": "png",
+      "frameW": 128,
+      "frameH": 128,
+      "pivot": [
+        64,
+        108
+      ],
+      "directions": {
+        "se": "assets/monsters/boss_giant_skeleton_guard_se.png"
+      },
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frames": 4,
+          "fps": 6,
+          "loop": true
+        },
+        "attack": {
+          "row": 2,
+          "frames": 4,
+          "fps": 8,
+          "loop": false
+        },
+        "hit": {
+          "row": 3,
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        },
+        "death": {
+          "row": 4,
+          "frames": 4,
+          "fps": 6,
+          "loop": false
+        }
+      },
+      "pixelRatio": 4
+    }
+  },
+  "drops": {
+    "drop_adena": {
+      "src": "assets/drops/drop_adena.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_armor": {
+      "src": "assets/drops/drop_armor.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_potion": {
+      "src": "assets/drops/drop_potion.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_rare_chest": {
+      "src": "assets/drops/drop_rare_chest.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_scroll": {
+      "src": "assets/drops/drop_scroll.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_weapon": {
+      "src": "assets/drops/drop_weapon.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_bow": {
+      "src": "assets/drops/drop_bow.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_staff": {
+      "src": "assets/drops/drop_staff.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_arrow": {
+      "src": "assets/drops/drop_arrow.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_emblem": {
+      "src": "assets/drops/drop_emblem.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_potion_orange": {
+      "src": "assets/drops/drop_potion_orange.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_potion_white": {
+      "src": "assets/drops/drop_potion_white.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_potion_green": {
+      "src": "assets/drops/drop_potion_green.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_potion_brave": {
+      "src": "assets/drops/drop_potion_brave.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_potion_blue": {
+      "src": "assets/drops/drop_potion_blue.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    },
+    "drop_antidote": {
+      "src": "assets/drops/drop_antidote.png",
+      "format": "png",
+      "w": 40,
+      "h": 40,
+      "pivot": [
+        20,
+        30
+      ],
+      "frames": 3,
+      "fps": 1,
+      "pixelRatio": 4
+    }
+  },
+  "icons": {
+    "eq_wpn_crossbow": {
+      "src": "assets/icons/weapons/eq_wpn_crossbow.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_wpn_crystal_staff": {
+      "src": "assets/icons/weapons/eq_wpn_crystal_staff.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_wpn_damascus": {
+      "src": "assets/icons/weapons/eq_wpn_damascus.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_wpn_hunter_bow": {
+      "src": "assets/icons/weapons/eq_wpn_hunter_bow.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_wpn_katana": {
+      "src": "assets/icons/weapons/eq_wpn_katana.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_wpn_long_sword": {
+      "src": "assets/icons/weapons/eq_wpn_long_sword.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_wpn_mana_staff": {
+      "src": "assets/icons/weapons/eq_wpn_mana_staff.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_wpn_short_bow": {
+      "src": "assets/icons/weapons/eq_wpn_short_bow.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_wpn_short_sword": {
+      "src": "assets/icons/weapons/eq_wpn_short_sword.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_wpn_tsurugi": {
+      "src": "assets/icons/weapons/eq_wpn_tsurugi.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_wpn_wood_staff": {
+      "src": "assets/icons/weapons/eq_wpn_wood_staff.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_wpn_yumi_bow": {
+      "src": "assets/icons/weapons/eq_wpn_yumi_bow.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_arm_chain": {
+      "src": "assets/icons/armors/eq_arm_chain.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_arm_leather": {
+      "src": "assets/icons/armors/eq_arm_leather.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_arm_magic_chain": {
+      "src": "assets/icons/armors/eq_arm_magic_chain.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_arm_plate": {
+      "src": "assets/icons/armors/eq_arm_plate.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_arm_tunic": {
+      "src": "assets/icons/armors/eq_arm_tunic.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_bot_iron": {
+      "src": "assets/icons/armors/eq_bot_iron.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_bot_leather": {
+      "src": "assets/icons/armors/eq_bot_leather.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_clk_cloth": {
+      "src": "assets/icons/armors/eq_clk_cloth.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_clk_magic": {
+      "src": "assets/icons/armors/eq_clk_magic.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_glv_iron": {
+      "src": "assets/icons/armors/eq_glv_iron.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_glv_leather": {
+      "src": "assets/icons/armors/eq_glv_leather.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_hlm_elven": {
+      "src": "assets/icons/armors/eq_hlm_elven.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_hlm_iron": {
+      "src": "assets/icons/armors/eq_hlm_iron.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_hlm_leather": {
+      "src": "assets/icons/armors/eq_hlm_leather.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_shd_elven": {
+      "src": "assets/icons/armors/eq_shd_elven.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_shd_tower": {
+      "src": "assets/icons/armors/eq_shd_tower.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "eq_shd_wood": {
+      "src": "assets/icons/armors/eq_shd_wood.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_adena": {
+      "src": "assets/icons/items/item_adena.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_antidote": {
+      "src": "assets/icons/items/item_antidote.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_arrow_silver": {
+      "src": "assets/icons/items/item_arrow_silver.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_guardian_emblem": {
+      "src": "assets/icons/items/item_guardian_emblem.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_potion_blue": {
+      "src": "assets/icons/items/item_potion_blue.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_potion_brave": {
+      "src": "assets/icons/items/item_potion_brave.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_potion_green": {
+      "src": "assets/icons/items/item_potion_green.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_potion_orange": {
+      "src": "assets/icons/items/item_potion_orange.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_potion_red": {
+      "src": "assets/icons/items/item_potion_red.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_potion_white": {
+      "src": "assets/icons/items/item_potion_white.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_scroll_armor": {
+      "src": "assets/icons/items/item_scroll_armor.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_scroll_armor_blessed": {
+      "src": "assets/icons/items/item_scroll_armor_blessed.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_scroll_poly": {
+      "src": "assets/icons/items/item_scroll_poly.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_scroll_return": {
+      "src": "assets/icons/items/item_scroll_return.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_scroll_tele": {
+      "src": "assets/icons/items/item_scroll_tele.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_scroll_weapon": {
+      "src": "assets/icons/items/item_scroll_weapon.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "item_scroll_weapon_blessed": {
+      "src": "assets/icons/items/item_scroll_weapon_blessed.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "pixelRatio": 4
+    },
+    "skill_elven_heal": {
+      "src": "assets/icons/skills/skill_elven_heal.svg",
+      "format": "svg"
+    },
+    "skill_energy_bolt": {
+      "src": "assets/icons/skills/skill_energy_bolt.svg",
+      "format": "svg"
+    },
+    "skill_fireball": {
+      "src": "assets/icons/skills/skill_fireball.svg",
+      "format": "svg"
+    },
+    "skill_heal": {
+      "src": "assets/icons/skills/skill_heal.svg",
+      "format": "svg"
+    },
+    "skill_shock_stun": {
+      "src": "assets/icons/skills/skill_shock_stun.svg",
+      "format": "svg"
+    },
+    "skill_slow": {
+      "src": "assets/icons/skills/skill_slow.svg",
+      "format": "svg"
+    },
+    "skill_solid_carriage": {
+      "src": "assets/icons/skills/skill_solid_carriage.svg",
+      "format": "svg"
+    },
+    "skill_triple_arrow": {
+      "src": "assets/icons/skills/skill_triple_arrow.svg",
+      "format": "svg"
+    },
+    "skill_wind_walk": {
+      "src": "assets/icons/skills/skill_wind_walk.svg",
+      "format": "svg"
+    },
+    "buff_ac_up": {
+      "src": "assets/icons/buffs/buff_ac_up.svg",
+      "format": "svg"
+    },
+    "buff_brave": {
+      "src": "assets/icons/buffs/buff_brave.svg",
+      "format": "svg"
+    },
+    "buff_haste": {
+      "src": "assets/icons/buffs/buff_haste.svg",
+      "format": "svg"
+    },
+    "buff_polymorph": {
+      "src": "assets/icons/buffs/buff_polymorph.svg",
+      "format": "svg"
+    },
+    "buff_wind_walk": {
+      "src": "assets/icons/buffs/buff_wind_walk.svg",
+      "format": "svg"
+    },
+    "debuff_poison": {
+      "src": "assets/icons/buffs/debuff_poison.svg",
+      "format": "svg"
+    },
+    "debuff_slow": {
+      "src": "assets/icons/buffs/debuff_slow.svg",
+      "format": "svg"
+    },
+    "debuff_stun": {
+      "src": "assets/icons/buffs/debuff_stun.svg",
+      "format": "svg"
+    }
+  },
+  "vfx": {
+    "vfx_arrow": {
+      "src": "assets/vfx/vfx_arrow.svg",
+      "format": "svg",
+      "w": 32,
+      "h": 32,
+      "frames": 1,
+      "pivot": [
+        16,
+        16
+      ]
+    },
+    "vfx_boss_warning": {
+      "src": "assets/vfx/vfx_boss_warning.svg",
+      "format": "svg",
+      "w": 128,
+      "h": 64,
+      "frames": 1,
+      "pivot": [
+        64,
+        32
+      ]
+    },
+    "vfx_drop_sparkle": {
+      "src": "assets/vfx/vfx_drop_sparkle.svg",
+      "format": "svg",
+      "w": 32,
+      "h": 32,
+      "frames": 1,
+      "pivot": [
+        16,
+        16
+      ]
+    },
+    "vfx_energy_bolt": {
+      "src": "assets/vfx/vfx_energy_bolt.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "frames": 4,
+      "fps": 14,
+      "pivot": [
+        16,
+        16
+      ],
+      "blend": "lighter",
+      "pixelRatio": 4
+    },
+    "vfx_fireball_proj": {
+      "src": "assets/vfx/vfx_fireball_proj.png",
+      "format": "png",
+      "w": 32,
+      "h": 32,
+      "frames": 4,
+      "fps": 14,
+      "pivot": [
+        16,
+        16
+      ],
+      "pixelRatio": 4
+    },
+    "vfx_fireball_aoe": {
+      "src": "assets/vfx/vfx_fireball_aoe.png",
+      "format": "png",
+      "w": 128,
+      "h": 128,
+      "frames": 6,
+      "fps": 12,
+      "pivot": [
+        64,
+        91
+      ],
+      "pixelRatio": 4
+    },
+    "vfx_slash": {
+      "src": "assets/vfx/vfx_slash.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "frames": 4,
+      "fps": 12,
+      "pivot": [
+        32,
+        47
+      ],
+      "pixelRatio": 4
+    },
+    "vfx_heal": {
+      "src": "assets/vfx/vfx_heal.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "frames": 6,
+      "fps": 12,
+      "pivot": [
+        32,
+        54
+      ],
+      "blend": "lighter",
+      "pixelRatio": 4
+    },
+    "vfx_level_up": {
+      "src": "assets/vfx/vfx_level_up.png",
+      "format": "png",
+      "w": 128,
+      "h": 192,
+      "frames": 8,
+      "fps": 10,
+      "pivot": [
+        64,
+        176
+      ],
+      "blend": "lighter",
+      "pixelRatio": 4
+    },
+    "vfx_stun": {
+      "src": "assets/vfx/vfx_stun.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "frames": 4,
+      "fps": 9,
+      "pivot": [
+        32,
+        54
+      ],
+      "blend": "lighter",
+      "pixelRatio": 4
+    },
+    "vfx_enchant_success": {
+      "src": "assets/vfx/vfx_enchant_success.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "frames": 6,
+      "fps": 12,
+      "pivot": [
+        32,
+        47
+      ],
+      "blend": "lighter",
+      "pixelRatio": 4
+    },
+    "vfx_enchant_fail": {
+      "src": "assets/vfx/vfx_enchant_fail.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "frames": 6,
+      "fps": 12,
+      "pivot": [
+        32,
+        47
+      ],
+      "blend": "lighter",
+      "pixelRatio": 4
+    },
+    "vfx_teleport": {
+      "src": "assets/vfx/vfx_teleport.png",
+      "format": "png",
+      "w": 64,
+      "h": 128,
+      "frames": 6,
+      "fps": 12,
+      "pivot": [
+        32,
+        108
+      ],
+      "blend": "lighter",
+      "pixelRatio": 4
+    },
+    "vfx_polymorph": {
+      "src": "assets/vfx/vfx_polymorph.png",
+      "format": "png",
+      "w": 96,
+      "h": 96,
+      "frames": 6,
+      "fps": 12,
+      "pivot": [
+        48,
+        74
+      ],
+      "blend": "lighter",
+      "pixelRatio": 4
+    }
+  },
+  "ui": {
+    "ui_cursor_attack": {
+      "src": "assets/ui/ui_cursor_attack.svg",
+      "format": "svg",
+      "w": 32,
+      "h": 32,
+      "hotspot": [
+        4,
+        4
+      ]
+    },
+    "ui_cursor_blocked": {
+      "src": "assets/ui/ui_cursor_blocked.svg",
+      "format": "svg",
+      "w": 32,
+      "h": 32,
+      "hotspot": [
+        16,
+        16
+      ]
+    },
+    "ui_cursor_default": {
+      "src": "assets/ui/ui_cursor_default.svg",
+      "format": "svg",
+      "w": 32,
+      "h": 32,
+      "hotspot": [
+        0,
+        0
+      ]
+    },
+    "ui_cursor_pickup": {
+      "src": "assets/ui/ui_cursor_pickup.svg",
+      "format": "svg",
+      "w": 32,
+      "h": 32,
+      "hotspot": [
+        8,
+        8
+      ]
+    },
+    "ui_cursor_talk": {
+      "src": "assets/ui/ui_cursor_talk.svg",
+      "format": "svg",
+      "w": 32,
+      "h": 32,
+      "hotspot": [
+        4,
+        4
+      ]
+    },
+    "ui_logo": {
+      "src": "assets/ui/ui_logo.png",
+      "format": "png",
+      "w": 1440,
+      "h": 450
+    },
+    "ui_panel_frame": {
+      "src": "assets/ui/ui_panel_frame.svg",
+      "format": "svg",
+      "w": 96,
+      "h": 96,
+      "slice": 16
+    },
+    "ui_slot_bg": {
+      "src": "assets/ui/ui_slot_bg.svg",
+      "format": "svg",
+      "w": 36,
+      "h": 36
+    },
+    "ui_portrait_knight": {
+      "src": "assets/ui/ui_portrait_knight.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pixelRatio": 4
+    },
+    "ui_portrait_elf": {
+      "src": "assets/ui/ui_portrait_elf.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pixelRatio": 4
+    },
+    "ui_portrait_mage": {
+      "src": "assets/ui/ui_portrait_mage.png",
+      "format": "png",
+      "w": 64,
+      "h": 64,
+      "pixelRatio": 4
+    },
+    "ui_title_bg": {
+      "src": "assets/ui/ui_title_bg.png",
+      "format": "png"
+    }
+  }
+}
