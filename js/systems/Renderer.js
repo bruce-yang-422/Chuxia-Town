@@ -146,6 +146,10 @@ export class Renderer {
       return;
     }
     this.ellipse(x + 2, y + 1, entity.isBoss ? 31 : 14, entity.isBoss ? 11 : 5, 'rgba(11,14,23,0.45)');
+    if (entity.enraged) {
+      const alpha = 0.52 + 0.22 * Math.sin(time * 7);
+      this.ellipse(x, y, 39, 19, '#d2461e30', 'rgba(247,96,52,' + alpha + ')', 2);
+    }
     const highlighted = this.hover?.target === entity || (kind === 'monster' && world.selected === entity);
     if (highlighted && entity.alive) {
       const radius = entity.isBoss ? 33 : 20;
@@ -338,13 +342,14 @@ export class Renderer {
     const { x, y } = this.toScreen(skill);
     const rx = skill.radius * (TILE_W / 2) * Math.SQRT2;
     const progress = 1 - skill.remainingSec / skill.duration;
-    const image = this.assets?.getImage?.('vfx', 'vfx_boss_warning');
+    const single = skill.id === 'boss_strike';
+    const image = single ? null : this.assets?.getImage?.('vfx', 'vfx_boss_warning');
     const ctx = this.ctx;
     ctx.save();
     ctx.globalAlpha = 0.55 + 0.4 * progress;
     if (image) ctx.drawImage(image, x - rx, y - rx / 2, rx * 2, rx);
-    else this.ellipse(x, y, rx, rx / 2, '#a9283677', '#ff534e', 2);
-    this.ellipse(x, y, rx * (0.25 + 0.7 * progress), rx / 2 * (0.25 + 0.7 * progress), null, '#ffac79');
+    else this.ellipse(x, y, rx, rx / 2, single ? '#d4731266' : '#a9283677', single ? '#ffc370' : '#ff534e', 2);
+    this.ellipse(x, y, rx * (0.25 + 0.7 * progress), rx / 2 * (0.25 + 0.7 * progress), null, single ? '#ffe5a4' : '#ffac79');
     ctx.restore();
   }
 

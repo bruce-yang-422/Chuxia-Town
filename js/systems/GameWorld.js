@@ -446,7 +446,7 @@ export class GameWorld {
     const { player } = this;
     if (!player) return '踏入初霞鎮後，先找葉迎舟說幾句話。';
     if (player.hp < player.maxHp * 0.45) return '氣血偏低，先服回春丹或回丹堂找蘇問芷。';
-    if (isBossArea(player.x, player.y)) return '骨鎚碎地蓄力時，先走出紅圈。離開戰區後，幽冥骨將會回到原位並重整。';
+    if (isBossArea(player.x, player.y)) return '紅圈是骨鎚碎地，橙圈是斷骨重擊。先走出預警圈，骨將氣血低於三成時會狂化。';
     const task = this.getQuest().quest;
     if (task) return task.name + '：' + task.label + '（' + task.progress + ' / ' + task.count + '）。';
     if (player.dmgType === 'ranged' && player.weaponStyle.usesArrow && !this.inventory.quantity('item_arrow_silver')) {
@@ -727,6 +727,7 @@ export class GameWorld {
       }
     }
     if (levels.length) {
+      if (player.level === MAX_LEVEL) this.log('info', '已習得凝元擊與破陣波。按 K 開啟技能面板。');
       this.quests.notify();
       this.save();
     }

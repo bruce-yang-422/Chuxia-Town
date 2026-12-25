@@ -303,6 +303,7 @@ hr {
   font-size: 20px;
   text-shadow: 0 0 8px rgba(210, 95, 255, 0.55), 0 1px 2px #000;
 }
+#target-frame.enraged .target-name { color: #ffd2a7; text-shadow: 0 0 8px #ee633b, 0 1px 2px #000; }
 .target-debuffs { display: flex; justify-content: center; gap: 6px; }
 .target-debuffs .icon { width: 24px; height: 24px; margin-top: 6px; font-size: 11px; }
 .target-charge {
@@ -316,6 +317,7 @@ hr {
   color: #ffd7d1;
   animation: pulse 0.5s infinite;
 }
+.target-charge.single { background: #754216b0; border-color: #ffbd69; color: #fff0cd; }
 
 /* ---- 常駐 HUD ---- */
 

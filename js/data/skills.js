@@ -1,3 +1,5 @@
+import { CLASSES, MAX_LEVEL } from './classes.js';
+
 function skill(id, name, classId, unlockLevel, mpCost, cooldownSec, range, desc) {
   return { id, name, classId, unlockLevel, mpCost, cooldownSec, range, desc,
     icon: 'assets/icons/skills/' + id + '.svg' };
@@ -13,6 +15,12 @@ export const SKILLS = Object.freeze(Object.fromEntries([
   skill('skill_heal', '小回春術', 'mage', 5, 12, 2, 0, '回復 35 + 神識 × 3 點氣血。'),
   skill('skill_slow', '縛足術', 'mage', 15, 15, 8, 6.5, '攻速及移速 -35%，持續 10 秒。'),
   skill('skill_fireball', '炎爆術', 'mage', 22, 28, 3.5, 6, '對 3×3 範圍造成 26～40 + 神識 × 2.2 魔法傷害。'),
+  { ...skill('skill_meridian_strike', '凝元擊', null, MAX_LEVEL, 10, 7, 6, '凝聚靈力攻擊單一目標。'),
+    icon: 'assets/icons/skills/skill_energy_bolt.svg',
+    spell: { min: 32, max: 44, scale: 1.6, area: false } },
+  { ...skill('skill_formation_burst', '破陣波', null, MAX_LEVEL, 16, 12, 6, '對目標周圍 3×3 格造成法術傷害。'),
+    icon: 'assets/icons/skills/skill_fireball.svg',
+    spell: { min: 17, max: 25, scale: 1.3, area: true } },
 ].map(entry => [entry.id, entry])));
 
 const WEAPON_REQUIREMENTS = Object.freeze({
@@ -21,11 +29,11 @@ const WEAPON_REQUIREMENTS = Object.freeze({
   skill_slow: ['staff'],
   skill_fireball: ['staff'],
 });
-
 export function skillForClass(id, classId) {
   if (!Object.hasOwn(SKILLS, id)) return null;
   const def = SKILLS[id];
-  return def.classId === classId ? { ...def, weaponTypes: WEAPON_REQUIREMENTS[id] } : null;
+  const available = def.classId === null ? Object.hasOwn(CLASSES, classId) : def.classId === classId;
+  return available ? { ...def, weaponTypes: WEAPON_REQUIREMENTS[id] } : null;
 }
 
 export const BUFFS = Object.freeze({

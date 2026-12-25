@@ -92,7 +92,7 @@ export class HudUI {
     this.#targetName = h('div', { class: 'target-name' });
     this.#targetBar = bar('hp');
     this.#targetDebuffs = h('div', { class: 'target-debuffs' });
-    this.#targetCharge = h('div', { class: 'target-charge', text: '⚠ 骨鎚碎地蓄力中！', hidden: true });
+    this.#targetCharge = h('div', { class: 'target-charge', hidden: true });
     $('target-frame').append(this.#targetName, this.#targetBar.el, this.#targetDebuffs, this.#targetCharge);
   }
 
@@ -115,9 +115,14 @@ export class HudUI {
     this.#targetTimer = 0;
     frame.classList.add('visible');
     frame.classList.toggle('boss', Boolean(target.isBoss));
-    setText(this.#targetName, `${target.isBoss ? '★ ' : ''}Lv.${target.level} ${target.name}`);
+    frame.classList.toggle('enraged', Boolean(target.enraged));
+    setText(this.#targetName, `${target.isBoss ? '★ ' : ''}Lv.${target.level} ${target.name}${target.enraged ? '・狂化' : ''}`);
     this.#targetBar.set(target.hp / target.maxHp, `${fmt(Math.max(0, target.hp))} / ${fmt(target.maxHp)}`);
     this.#targetCharge.hidden = !target.chargingSkill;
+    if (target.chargingSkill) {
+      setText(this.#targetCharge, `⚠ ${target.chargingSkill.name}蓄力中！`);
+      this.#targetCharge.classList.toggle('single', target.chargingSkill.id === 'boss_strike');
+    }
 
     const { debuffs } = target;
     const key = debuffs.map((d) => d.id).join();

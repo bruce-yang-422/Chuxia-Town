@@ -9,6 +9,7 @@ export class Monster extends Entity {
   repath = 0;
   triggered = false;
   summoned = false;
+  enraged = false;
   chargingSkill = null;
   deadTime = 0;
 
@@ -26,15 +27,17 @@ export class Monster extends Entity {
     this.isBoss = data.isBoss;
     this.owner = spawn.owner ?? null;
     this.wanderTime = 2 + (spawn.x + spawn.y) % 5;
-    this.specialTime = data.warning?.interval ?? Infinity;
+    this.specialCooldowns = Object.fromEntries((data.specials ?? []).map(skill => [skill.id, skill.interval]));
   }
 
   get invulnerable() { return this.state === 'RETURN'; }
-  get attackInterval() { return this.data.attackInterval / this.buffMultiplier('attack'); }
+  get enrageBonuses() { return this.enraged ? this.data.enrage : null; }
+  get attackInterval() { return this.data.attackInterval / this.buffMultiplier('attack') / (this.enrageBonuses?.attack ?? 1); }
+  get damageMultiplier() { return this.enrageBonuses?.damage ?? 1; }
 
   getTarget() {
     return { id: this.id, name: this.name, level: this.level, hp: this.hp, maxHp: this.maxHp,
-      isBoss: this.isBoss, debuffs: this.getBuffs().filter(buff => buff.isDebuff),
+      isBoss: this.isBoss, enraged: this.enraged, debuffs: this.getBuffs().filter(buff => buff.isDebuff),
       chargingSkill: this.chargingSkill && { ...this.chargingSkill } };
   }
 
@@ -43,6 +46,10 @@ export class Monster extends Entity {
     if (this.data.summon && !this.summoned && this.hp > 0 && this.hp <= this.maxHp / 2) {
       this.summoned = true;
       world.summonSkeletons(this);
+    }
+    if (this.data.enrage && !this.enraged && this.hp > 0 && this.hp < this.maxHp * this.data.enrage.threshold) {
+      this.enraged = true;
+      world.log('boss', '[幽冥骨將] 狂化！攻擊加快，注意重擊與碎地。');
     }
   }
 
@@ -64,8 +71,9 @@ export class Monster extends Entity {
     this.state = 'IDLE';
     this.triggered = false;
     this.summoned = false;
+    this.enraged = false;
     this.chargingSkill = null;
-    this.specialTime = this.data.warning?.interval ?? Infinity;
+    for (const skill of this.data.specials ?? []) this.specialCooldowns[skill.id] = skill.interval;
     this.attackCooldown = 0;
     this.repath = 0;
     this.wanderTime = 2;
@@ -141,29 +149,38 @@ export class Monster extends Entity {
       }
     }
     const movement = this.invulnerable ? 1.4 : this.state === 'IDLE' ? 0.5 : 1;
-    this.updateMotion(dt, this.data.moveSpeed * movement * this.buffMultiplier('movement'));
+    this.updateMotion(dt, this.data.moveSpeed * movement * this.buffMultiplier('movement') * (this.enrageBonuses?.movement ?? 1));
     if (this.invulnerable && distance(this, this.home) < 0.06) this.resetEncounter(world);
   }
 
   updateSpecial(dt, world, range) {
-    const warning = this.data.warning;
-    if (!warning) return false;
+    const { specials } = this.data;
+    if (!specials) return false;
     if (this.chargingSkill) {
       this.chargingSkill.remainingSec -= dt;
       if (this.chargingSkill.remainingSec <= 0) {
-        const { x, y } = this.chargingSkill;
+        const warning = this.chargingSkill;
         this.chargingSkill = null;
         this.animate('attack', 0.5);
-        world.combat.bossSlam(this, { x, y }, warning);
+        const skill = specials.find(entry => entry.id === warning.id);
+        if (skill.range) world.combat.bossStrike(this, warning, skill);
+        else world.combat.bossSlam(this, warning, skill);
       }
       return true;
     }
-    this.specialTime = Math.max(0, this.specialTime - dt);
-    if (this.specialTime > 0 || range > warning.radius + 1) return false;
-    this.specialTime = warning.interval;
-    this.chargingSkill = { id: 'boss_slam', name: '骨鎚碎地', x: this.x, y: this.y,
-      radius: warning.radius, remainingSec: warning.duration, duration: warning.duration };
-    world.log('boss', '[幽冥骨將] 骨鎚碎地蓄力，快離開紅圈！');
+    for (const skill of specials) {
+      this.specialCooldowns[skill.id] = Math.max(0, this.specialCooldowns[skill.id] - dt * (this.enrageBonuses?.attack ?? 1));
+    }
+    const next = specials.find(skill => this.specialCooldowns[skill.id] === 0 &&
+      range <= (skill.range ?? skill.radius + 1) &&
+      (!skill.range || world.hasLineOfSight(this, world.player)));
+    if (!next) return false;
+    const location = next.range ? world.player : this;
+    this.specialCooldowns[next.id] = next.interval;
+    this.face(world.player);
+    this.chargingSkill = { id: next.id, name: next.name, x: location.x, y: location.y,
+      radius: next.radius, remainingSec: next.duration, duration: next.duration };
+    world.log('boss', '[幽冥骨將] ' + next.name + '蓄力，快離開預警圈！');
     return true;
   }
 }

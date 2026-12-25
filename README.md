@@ -32,11 +32,13 @@
 
 ## 快速開始
 
-需要現代瀏覽器，以及任一種靜態檔案伺服器。以下以 Python 為例：
+可以直接在 [GitHub Pages 遊玩初霞鎮](https://bruce-yang-422.github.io/Chuxia-Town/)。
+
+要在本機執行，先用 GitHub CLI 下載專案，再啟動靜態檔案伺服器。以下使用 Python：
 
 ```bash
-git clone https://github.com/bruce-yang-422/lineage-hidden-valley.git
-cd lineage-hidden-valley
+gh repo clone bruce-yang-422/Chuxia-Town
+cd Chuxia-Town
 python -m http.server 8080
 ```
 
@@ -132,7 +134,7 @@ stateDiagram-v2
 ### 專案結構
 
 ```text
-lineage-hidden-valley/
+Chuxia-Town/
 ├── index.html              # 遊戲入口
 ├── css/                    # 樣式重置與介面樣式
 ├── js/
@@ -171,7 +173,7 @@ lineage-hidden-valley/
 
 專案目前沒有附上自動化測試腳本，提交變更前請依 [ai_agent.md 的驗收清單](ai_agent.md#8-整合驗收清單definition-of-done)檢查。
 
-遇到問題或有任何建議，歡迎到 [GitHub Issues](https://github.com/bruce-yang-422/lineage-hidden-valley/issues) 回報。本專案由 [Bruce Yang](https://github.com/bruce-yang-422) 維護。
+遇到問題或有任何建議，歡迎到 [GitHub Issues](https://github.com/bruce-yang-422/Chuxia-Town/issues) 回報。本專案由 [Bruce Yang](https://github.com/bruce-yang-422) 維護。
 
 ## 授權
 

@@ -21,6 +21,8 @@ export function createGmPlayer() {
     ...player.inventory.filter(entry => !ITEMS[entry.itemId].slot),
   ];
   player.gainExperience(EXP_TO_NEXT.reduce((total, exp) => total + exp, 0));
+  player.hotbar[3] = 'skill_meridian_strike';
+  player.hotbar[4] = 'skill_formation_burst';
   return player;
 }
 

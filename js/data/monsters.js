@@ -55,7 +55,11 @@ export const MONSTERS = Object.freeze(Object.fromEntries([
       ['eq_wpn_tsurugi', 0.3], ['eq_wpn_yumi_bow', 0.3], ['eq_wpn_mana_staff', 0.3],
       ['eq_arm_magic_chain', 0.3], ['eq_shd_tower', 0.3]],
     { undead: true, isBoss: true, aggroRange: 6, magicResist: 8, moveSpeed: 1.7,
-      warning: { interval: 12, duration: 2.1, radius: 2.4, damage: 72 },
+      specials: [
+        { id: 'boss_slam', name: '骨鎚碎地', interval: 12, duration: 2.1, radius: 2.4, damage: 72 },
+        { id: 'boss_strike', name: '斷骨重擊', interval: 8, duration: 1.4, radius: 0.85, range: 2.4, damage: 54 },
+      ],
+      enrage: { threshold: 0.3, attack: 1.2, damage: 1.18, movement: 1.12 },
       summon: { count: 2, stats: { level: 32, hp: 98, ac: 1, dmgMin: 10, dmgMax: 16, attackInterval: 1.8 } },
       guaranteedChoice: ['item_scroll_weapon_blessed', 'item_scroll_armor_blessed'] }),
 ].map(entry => [entry.id, entry])));

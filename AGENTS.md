@@ -70,7 +70,7 @@ UI 另由 `items.js` 匯入 `WEAPON_TYPES`、`STAFF_STRIKE`，由 `skills.js` �
 | `equip(uid)` / `unequip(slot)` | 穿脫裝備，不限職業。裝上雙手兵器會自動卸盾 |
 | `moveInventory(uid, toIndex)` / `sortInventory()` | 交換背包格／整理 |
 | `setHotbar(index, id\|null)` / `swapHotbar(a, b)` / `useHotbar(index)` | `index` 為 0～7；可放丹藥、符籙或已具備師承的技能。煉器符與鍛寶符由 UI 攔截，不會進到 `useHotbar` |
-| `castSkill(skillId)` | 施放技能。只有舊存檔的劍修、弓修、法修可用，外門弟子沒有技能 |
+| `castSkill(skillId)` | 施放已解鎖的技能。劍修、弓修和法修保有各自的技能，所有身分達 Lv.50 可使用共通技能 |
 | `enchant(scrollUid, target)` | `target` 為 `{ uid }`（背包）或 `{ slot }`（已穿戴）；二次確認已由 UI 完成 |
 | `buy(itemId, qty)` / `sell(uid, qty)` | 商店交易，`buy` 的 `qty` 限 1、10、50；高祭煉裝備的賣出確認已由 UI 完成 |
 | `healAtNpc()` | 蘇問芷補滿氣血與靈力，解除中毒與緩速 |
@@ -128,7 +128,7 @@ UI 另由 `items.js` 匯入 `WEAPON_TYPES`、`STAFF_STRIKE`，由 `skills.js` �
 * **黃符**：屬於 `scroll` 類消耗品，另有 `{ spell: 'bolt'|'bind'|'fire', range, mpCost, cooldown, cooldownGroup? }`。靈光符與炎爆符共用 `cooldownGroup: 'attackTalisman'`。
 * **兵器大類 `WEAPON_TYPES`**：`{ name, dmgType, stat, range, interval, twoHanded? }`，加上各類特性欄位（如 `crit`、`pierceArmor`、`cleave`、`pierce`、`pullChance`、`hits`、`usesArrow`）。普攻由兵器大類決定，不由職業決定。
 * **裝備 `bonus`**：`crit`、`hit`、`moveSpeedPct` 皆為百分比數值（5% 寫 `5`）。
-* **技能**：`{ id, name, classId, unlockLevel, mpCost, cooldownSec, range, desc, icon }`。`range` 為 `0` 表示對自身施放。
+* **技能**：`{ id, name, classId, unlockLevel, mpCost, cooldownSec, range, desc, icon }`。`range` 為 `0` 表示對自身施放，`classId: null` 為共通技能。
 * **身分**：`{ id, name, desc, spriteId, baseStats, baseHp, baseMp, hpGrowth, mpGrowth, equipment, supplies, adena, hotbar }`。新角色一律為 `novice`；`knight`、`elf`、`mage` 只供舊存檔使用。
 * **怪物 `zone`**：`'grassland' | 'forest' | 'mine'`。
 * **NPC**：`{ id, type, title, name, x, y, direction, dialogue, shopItems? }`。`direction` 是站位的預設朝向。

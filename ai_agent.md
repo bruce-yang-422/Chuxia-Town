@@ -60,7 +60,7 @@
 | `player:buffs` | Codex | `{ buffs: Array<{ id, name, icon, remainingSec, isDebuff }> }` | Buff/Debuff 新增、結束或每秒倒數 |
 | `player:died` | Codex | `{ killerName, expLost }` | 觸發死亡灰色濾鏡與復活彈窗 |
 | `player:levelup` | Codex | `{ newLevel, freeStatPoints, stageUp }` | 一般升級顯示小字。`stageUp` 時以金光柱提示 |
-| `combat:target` | Codex | `{ target: null \| { id, name, level, hp, maxHp, isBoss, debuffs, chargingSkill: null \| { id, name, x, y, radius, remainingSec, duration } } }` | 懸停或鎖定怪物目標血條 |
+| `combat:target` | Codex | `{ target: null \| { id, name, level, hp, maxHp, isBoss, enraged, debuffs, chargingSkill: null \| { id, name, x, y, radius, remainingSec, duration } } }` | 懸停或鎖定怪物時更新血條、預警與狂化狀態 |
 | `combat:hit` | Codex | `{ targetId, dmg, isCrit, isMiss, source: 'player'\|'monster' }` | 命中結果，另供背景音樂判斷是否進入戰鬥。飄字與打擊音效由邏輯層直接處理 |
 | `inventory:update` | Codex | `{ inventory, equipment, adena, totalAc, usedSlots, maxSlots: 30 }` | 背包/裝備異動 |
 | `hotbar:update` | Codex | `{ hotbar: string[8] }` | 熱鍵綁定更新 |

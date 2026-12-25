@@ -178,7 +178,7 @@ export class CombatSystem {
     monster.attackCooldown = monster.attackInterval;
     monster.animate('attack', 0.38);
     const { data } = monster;
-    const raw = randInt(data.dmgMin, data.dmgMax, this.world.random);
+    const raw = randInt(data.dmgMin, data.dmgMax, this.world.random) * monster.damageMultiplier;
     const result = this.roll(monster, player, { type: data.dmgType, raw, stat: 0 });
     const impact = () => {
       if (!this.canFight(monster)) return;
@@ -214,11 +214,22 @@ export class CombatSystem {
     this.world.effect('vfx_fireball_aoe', location, 0.45);
     this.world.sound('sfx_fireball');
     if (distance(player, location) <= radius + 5) this.world.camera?.shake(9, 320);
-    if (this.canFight(monster) && distance(player, location) <= radius) {
-      const dmg = Math.max(1, Math.floor(damage * (1 - physicalReduction(player.ac) * 0.7 / PERCENT)));
-      return this.damagePlayer(monster.name, { dmg, isCrit: false, isMiss: false });
-    }
-    return false;
+    return this.bossImpact(monster, location, radius, damage, 0.7);
+  }
+
+  bossStrike(monster, location, { radius, range, damage }) {
+    if (distance(monster, location) > range || !this.world.hasLineOfSight(monster, location)) return false;
+    this.world.effect('vfx_slash', location, 0.3);
+    this.world.sound('sfx_swing');
+    return this.bossImpact(monster, location, radius, damage, 1);
+  }
+
+  bossImpact(monster, location, radius, damage, armorFactor) {
+    const { player } = this.world;
+    if (!this.canFight(monster) || distance(player, location) > radius) return false;
+    const reduction = physicalReduction(player.ac) * armorFactor / PERCENT;
+    const dmg = Math.max(1, Math.floor(damage * monster.damageMultiplier * (1 - reduction)));
+    return this.damagePlayer(monster.name, { dmg, isCrit: false, isMiss: false });
   }
 
   cast(skillId, target = this.world.target) {
@@ -242,6 +253,10 @@ export class CombatSystem {
     const style = skillId === 'skill_shock_stun' || skillId === 'skill_triple_arrow' ?
       player.weapon.weaponType : 'cast';
     this.animatePlayer(style);
+    if (skill.spell) {
+      this.castMagic(target, skill.spell.area, skill.spell);
+      return true;
+    }
     switch (skillId) {
       case 'skill_shock_stun':
         if (!this.weaponStrike(target, 'melee', 1.4, true).isMiss && target.alive && this.world.random() < 0.75) {
@@ -287,7 +302,7 @@ export class CombatSystem {
     this.world.sound('sfx_potion');
   }
 
-  castMagic(target, area) {
+  castMagic(target, area, power = area ? { min: 26, max: 40, scale: 2.2 } : { min: 10, max: 16, scale: 1.3 }) {
     const { player } = this.world;
     const { int } = player.totalStats;
     const magicMultiplier = player.magicMultiplier;
@@ -300,9 +315,8 @@ export class CombatSystem {
       if (area) this.world.effect('vfx_fireball_aoe', target, 0.5);
       this.world.sound(area ? 'sfx_fireball' : 'sfx_hit');
       for (const enemy of enemies) {
-        if (!this.canFight(enemy)) continue;
-        const raw = area ? randInt(26, 40, this.world.random) + int * 2.2 :
-          randInt(10, 16, this.world.random) + int * 1.3;
+        if (!this.canFight(enemy) || (power.area && !this.world.hasLineOfSight(target, enemy))) continue;
+        const raw = randInt(power.min, power.max, this.world.random) + int * power.scale;
         const result = this.roll(player, enemy, { type: 'magic', stat: int, hit, raw: raw * magicMultiplier + bonus });
         this.playerImpact(enemy, result, { skill: true });
       }

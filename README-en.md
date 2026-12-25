@@ -33,11 +33,13 @@ The game interface uses Traditional Chinese.
 
 ## Getting started
 
-You need a modern browser and any static file server. With Python:
+You can [play Chuxia Town on GitHub Pages](https://bruce-yang-422.github.io/Chuxia-Town/).
+
+To run the game locally, clone the repository with the GitHub CLI and start a static file server such as Python's built-in HTTP server:
 
 ```bash
-git clone https://github.com/bruce-yang-422/lineage-hidden-valley.git
-cd lineage-hidden-valley
+gh repo clone bruce-yang-422/Chuxia-Town
+cd Chuxia-Town
 python -m http.server 8080
 ```
 
@@ -125,7 +127,7 @@ stateDiagram-v2
 ### Project layout
 
 ```text
-lineage-hidden-valley/
+Chuxia-Town/
 ├── index.html              # Entry point
 ├── css/                    # Reset and UI styles
 ├── js/
@@ -164,7 +166,7 @@ Read [ai_agent.md](ai_agent.md) before changing anything. It is the project's au
 
 The repository doesn't include automated test scripts yet, so work through the [acceptance checklist in ai_agent.md](ai_agent.md#8-整合驗收清單definition-of-done) before submitting changes.
 
-Found a bug or have a suggestion? Open a [GitHub issue](https://github.com/bruce-yang-422/lineage-hidden-valley/issues). Chuxia Town is maintained by [Bruce Yang](https://github.com/bruce-yang-422).
+Found a bug or have a suggestion? Open a [GitHub issue](https://github.com/bruce-yang-422/Chuxia-Town/issues). Chuxia Town is maintained by [Bruce Yang](https://github.com/bruce-yang-422).
 
 ## License
 

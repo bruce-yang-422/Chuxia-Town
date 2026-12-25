@@ -2669,6 +2669,14 @@
       "src": "assets/icons/skills/skill_fireball.svg",
       "format": "svg"
     },
+    "skill_meridian_strike": {
+      "src": "assets/icons/skills/skill_energy_bolt.svg",
+      "format": "svg"
+    },
+    "skill_formation_burst": {
+      "src": "assets/icons/skills/skill_fireball.svg",
+      "format": "svg"
+    },
     "skill_heal": {
       "src": "assets/icons/skills/skill_heal.svg",
       "format": "svg"
