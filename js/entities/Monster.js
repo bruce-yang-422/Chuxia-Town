@@ -13,7 +13,8 @@ export class Monster extends Entity {
   deadTime = 0;
 
   constructor(spawn) {
-    const data = MONSTERS[spawn.monsterId];
+    const base = MONSTERS[spawn.monsterId];
+    const data = spawn.owner ? { ...base, ...spawn.owner.data.summon?.stats } : base;
     super({ ...spawn, name: data.name, spriteId: data.id });
     this.data = data;
     this.monsterId = data.id;
@@ -21,6 +22,7 @@ export class Monster extends Entity {
     this.maxHp = this.hp = data.hp;
     this.level = data.level;
     this.ac = data.ac;
+    this.magicResist = data.magicResist ?? 0;
     this.isBoss = data.isBoss;
     this.owner = spawn.owner ?? null;
     this.wanderTime = 2 + (spawn.x + spawn.y) % 5;
@@ -38,7 +40,7 @@ export class Monster extends Entity {
 
   noteHit(world) {
     this.triggered = this.data.aggro !== 'none';
-    if (this.data.warning && !this.summoned && this.hp > 0 && this.hp < this.maxHp / 2) {
+    if (this.data.summon && !this.summoned && this.hp > 0 && this.hp <= this.maxHp / 2) {
       this.summoned = true;
       world.summonSkeletons(this);
     }
@@ -101,20 +103,18 @@ export class Monster extends Entity {
       this.updateMotion(dt, 0);
       return;
     }
-    const safe = map.getZone(player.x, player.y).zoneType === 'safe';
-    const monsterZone = map.getZone(this.x, this.y).zoneType;
+    const separated = map.getZone(player.x, player.y).zoneType === 'safe' || !world.canMonsterFightAt(this, player);
     const range = distance(this, player);
-    const aggroRange = monsterZone === 'combat' ? 7 : 5;
-    const engaged = this.triggered || (this.data.aggro === 'active' && player.alive && !safe && range <= aggroRange);
+    const engaged = this.triggered || (this.data.aggro === 'active' && player.alive && !separated && range <= this.data.aggroRange);
     this.attackCooldown = Math.max(0, this.attackCooldown - dt);
     this.repath = Math.max(0, this.repath - dt);
 
-    if (this.invulnerable || !world.isMonsterWalkable(Math.round(this.x), Math.round(this.y)) || (engaged &&
-        (safe || !player.alive || distance(this, this.home) > 12))) {
+    if (this.invulnerable || !world.isMonsterWalkable(Math.round(this.x), Math.round(this.y), this) || (engaged &&
+        (separated || !player.alive || distance(this, this.home) > 12))) {
       this.returnHome(world);
     } else if (engaged && !this.stunned) {
       this.triggered = true;
-      if (this.updateSpecial(dt, world)) {
+      if (this.updateSpecial(dt, world, range)) {
         this.stop();
       } else if (range <= this.data.attackRange && world.hasLineOfSight(this, player)) {
         this.state = 'ATTACK';
@@ -135,7 +135,7 @@ export class Monster extends Entity {
       this.state = 'IDLE';
       this.wanderTime -= dt;
       if (this.wanderTime <= 0 && !this.path.length) {
-        const nearby = world.nearbyWalkable(this.home, 3, true);
+        const nearby = world.nearbyWalkable(this.home, 3, this);
         if (nearby.length) this.setPath(world.pathTo(this, nearby[Math.floor(world.random() * nearby.length)], 0, { monster: true }));
         this.wanderTime = 3 + world.random() * 5;
       }
@@ -145,10 +145,9 @@ export class Monster extends Entity {
     if (this.invulnerable && distance(this, this.home) < 0.06) this.resetEncounter(world);
   }
 
-  updateSpecial(dt, world) {
+  updateSpecial(dt, world, range) {
     const warning = this.data.warning;
     if (!warning) return false;
-    this.specialTime -= dt;
     if (this.chargingSkill) {
       this.chargingSkill.remainingSec -= dt;
       if (this.chargingSkill.remainingSec <= 0) {
@@ -159,11 +158,12 @@ export class Monster extends Entity {
       }
       return true;
     }
-    if (this.specialTime > 0) return false;
-    this.specialTime += warning.interval;
+    this.specialTime = Math.max(0, this.specialTime - dt);
+    if (this.specialTime > 0 || range > warning.radius + 1) return false;
+    this.specialTime = warning.interval;
     this.chargingSkill = { id: 'boss_slam', name: '骨鎚碎地', x: this.x, y: this.y,
       radius: warning.radius, remainingSec: warning.duration, duration: warning.duration };
-    world.log('boss', '[幽冥骨將] 骨鎚碎地！');
+    world.log('boss', '[幽冥骨將] 骨鎚碎地蓄力，快離開紅圈！');
     return true;
   }
 }

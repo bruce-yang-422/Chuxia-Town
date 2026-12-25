@@ -172,22 +172,22 @@ export class GameWorld {
   getPlayer() {
     const { player } = this;
     if (!player) return null;
-    const { weapon, weaponEnchant, totalStats, stats, bonuses, freeStatPoints, classId, name, gender } = player;
-    const start = (weapon?.dmgMin ?? 1) + weaponEnchant + player.buffBonus('damage');
-    const end = (weapon?.dmgMax ?? 3) + weaponEnchant + player.buffBonus('damage');
+    const { weapon, weaponBonusDamage, totalStats, stats, bonuses, freeStatPoints, classId, name, gender } = player;
+    const start = (weapon?.dmgMin ?? 1) + weaponBonusDamage;
+    const end = (weapon?.dmgMax ?? 3) + weaponBonusDamage;
     const melee = Math.floor(totalStats.str * 0.5);
     const ranged = Math.floor(totalStats.dex * 0.5);
     const statDamage = Math.floor(totalStats[player.weaponStyle.stat] * 0.5);
-    const weaponMultiplier = player.dmgType === 'magic' ? player.magicMultiplier : 1;
+    const weaponMultiplier = (player.dmgType === 'magic' ? player.magicMultiplier : 1) * (player.weaponStyle.damageFactor ?? 1);
     return { ...player.getVitals(), name, classId, gender, freeStatPoints, stats: { ...stats },
       bonusStats: Object.fromEntries(Object.keys(stats).map(key => [key, totalStats[key] - stats[key]])),
       jadePendant: player.quests.completed.includes('q_cave'),
       weaponType: weapon?.weaponType, dmgType: player.dmgType, attackRange: player.attackRange, attackInterval: player.attackInterval,
-      derived: { ac: player.ac, dmgReduction: physicalReduction(player.ac), meleeMin: start + melee,
+      derived: { ac: player.ac, dmgReduction: physicalReduction(player.ac), magicResist: player.magicResist, meleeMin: start + melee,
         meleeMax: end + melee, rangedMin: start + ranged, rangedMax: end + ranged,
         weaponMin: Math.floor((start + statDamage) * weaponMultiplier),
         weaponMax: Math.floor((end + statDamage) * weaponMultiplier), magicMult: player.magicMultiplier,
-        hitPct: totalStats[player.weaponStyle.stat] + bonuses.hit + player.buffBonus('hit'),
+        hitPct: Math.floor(totalStats[player.weaponStyle.stat] * (player.dmgType === 'magic' ? 0.5 : 0.8)) + bonuses.hit + player.buffBonus('hit'),
         critPct: 6 + bonuses.crit + (player.weaponStyle.crit ?? 0), hpRegen: player.hpRegen, mpRegen: player.mpRegen },
     };
   }
@@ -257,25 +257,31 @@ export class GameWorld {
     return true;
   }
 
-  isMonsterWalkable(x, y) {
+  canMonsterFightAt(monster, point) {
+    if (!this.map.isBossArea) return true;
+    return Boolean(monster.isBoss || monster.owner) === this.map.isBossArea(Math.round(point.x), Math.round(point.y));
+  }
+
+  isMonsterWalkable(x, y, monster) {
+    if (monster && !this.canMonsterFightAt(monster, { x, y })) return false;
     return this.map.isWalkable(x, y) && (this.map.isWildEncounterTile?.(x, y) ??
       this.map.getZone(x, y).zoneType !== 'safe');
   }
 
   pathTo(entity, target, radius = 0, { monster = false, accepts } = {}) {
-    const walkable = (x, y) => monster ? this.isMonsterWalkable(x, y) : this.map.isWalkable(x, y);
+    const walkable = (x, y) => monster ? this.isMonsterWalkable(x, y, entity) : this.map.isWalkable(x, y);
     return findPath(entity.navigationStart, target, walkable, { radius, accepts,
       maxNodes: monster ? 600 : this.map.width * this.map.height });
   }
 
-  nearbyWalkable(center, radius, monster = false) {
+  nearbyWalkable(center, radius, monster) {
     const cells = [];
     const cx = Math.round(center.x);
     const cy = Math.round(center.y);
     for (let y = cy - radius; y <= cy + radius; y++) {
       for (let x = cx - radius; x <= cx + radius; x++) {
         if (distance({ x, y }, center) > radius + 0.001 || !this.map.isWalkable(x, y)) continue;
-        if (!monster || this.isMonsterWalkable(x, y)) cells.push({ x, y });
+        if (!monster || this.isMonsterWalkable(x, y, monster)) cells.push({ x, y });
       }
     }
     return cells;
@@ -440,6 +446,7 @@ export class GameWorld {
     const { player } = this;
     if (!player) return '踏入初霞鎮後，先找葉迎舟說幾句話。';
     if (player.hp < player.maxHp * 0.45) return '氣血偏低，先服回春丹或回丹堂找蘇問芷。';
+    if (isBossArea(player.x, player.y)) return '骨鎚碎地蓄力時，先走出紅圈。離開戰區後，幽冥骨將會回到原位並重整。';
     const task = this.getQuest().quest;
     if (task) return task.name + '：' + task.label + '（' + task.progress + ' / ' + task.count + '）。';
     if (player.dmgType === 'ranged' && player.weaponStyle.usesArrow && !this.inventory.quantity('item_arrow_silver')) {
@@ -741,7 +748,9 @@ export class GameWorld {
     if (data.isBoss) {
       player.statsLog.bossKilled++;
       this.audio.clearBossCombat();
+      this.dismissSummons(monster);
     }
+    if (monster.owner) return;
     player.lawful = clamp(player.lawful + data.lawful, 0, 32767);
     if (data.id === TRAINING_DUMMY && player.level >= 15) {
       this.log('info', '演武草人已經無法提供修為，請前往妖霧林。');
@@ -749,7 +758,6 @@ export class GameWorld {
       this.giveExperience(data.exp);
     }
     this.quests.onKill(data.id);
-    if (monster.owner) return;
     const drops = data.drops
       .filter(drop => drop.chance === 1 || random() < drop.chance)
       .map(drop => [drop.itemId, randInt(drop.qtyMin, drop.qtyMax, random)]);
@@ -771,10 +779,10 @@ export class GameWorld {
   }
 
   summonSkeletons(boss) {
-    const spots = this.nearbyWalkable(boss.navigationStart, 2, true)
+    const spots = this.nearbyWalkable(boss.navigationStart, 2, boss)
       .filter(spot => distance(spot, boss) >= 1 && distance(spot, this.player) > 0.6)
       .sort((a, b) => distance(a, boss) - distance(b, boss));
-    for (const spot of spots.slice(0, 2)) {
+    for (const spot of spots.slice(0, boss.data.summon.count)) {
       const monster = new Monster({ ...spot, id: 'summon_' + this.nextEntityId++, monsterId: 'mob_skeleton', owner: boss });
       monster.triggered = true;
       this.monsters.push(monster);
@@ -830,7 +838,7 @@ export class GameWorld {
     this.updateCommand(dt);
     const safe = this.map.getZone(player.x, player.y).zoneType === 'safe';
     this.showRestore(player.update(dt, safe, source => this.combat.damagePlayer(source ?? '中毒',
-      { dmg: 8, isCrit: false, isMiss: false }, { poison: true })));
+      { dmg: 6, isCrit: false, isMiss: false }, { poison: true })));
     for (const npc of this.npcs) npc.update(dt);
     let bossEngaged = false;
     for (const monster of this.monsters) {

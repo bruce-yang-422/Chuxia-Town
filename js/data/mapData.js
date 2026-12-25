@@ -74,8 +74,8 @@ const spawnGroups = {
   mob_dwarf: [[68, 31], [69, 41], [73, 34], [72, 23], [37, -2], [62, 3], [79, 43], [91, 35], [35, -23]],
   mob_orc_fighter: [[77, 32], [75, 24], [78, 19], [68, 1], [57, -7], [25, -5], [82, 48], [88, 6], [94, 45]],
   mob_skeleton: [[9, 34], [5, 39], [0, 32], [10, 25], [1, 24], [9, 17], [-1, 38], [-13, 33], [-19, 15]],
-  mob_ghoul: [[-4, 26], [0, 19], [-8, 29], [6, 15], [2, 11], [-7, 12], [-20, 3], [-5, -17]],
-  mob_skeleton_archer: [[2, 16], [6, 8], [-5, 6], [-11, 15], [-13, 24], [-23, -14], [5, -15]],
+  mob_ghoul: [[-4, 26], [0, 19], [-8, 29], [6, 15], [0, 14], [-7, 12], [-20, 3], [-5, -17]],
+  mob_skeleton_archer: [[2, 16], [10, 12], [-8, 9], [-11, 15], [-13, 24], [-23, -14], [5, -15]],
   mob_spirit_toad: [[TOAD_SPAWN.x, TOAD_SPAWN.y]],
   boss_giant_skeleton_guard: [[2, 4]],
 };
@@ -405,7 +405,7 @@ function createMap() {
   return {
     width: MAP_SIZE, height: MAP_SIZE, ...MAP_BOUNDS, cells, props, spawns: SPAWNS,
     village: VILLAGE_BOUNDS, training: TRAINING_BOUNDS,
-    getTile, getZone, sceneryTile, isWildEncounterTile, heightVertex, heightAt,
+    getTile, getZone, sceneryTile, isWildEncounterTile, isBossArea, heightVertex, heightAt,
     heightRange: { min: -45, max: 128 },
     isWalkable(x, y) { return getTile(x, y)?.blocked === false; },
   };

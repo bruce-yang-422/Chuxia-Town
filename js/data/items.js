@@ -2,6 +2,7 @@ export const EQUIPMENT_SLOTS = Object.freeze(['weapon', 'shield', 'helm', 'armor
 export const MAX_INVENTORY_SLOTS = 30;
 export const MAX_STACK = 999;
 export const MAX_ENCHANT = 9;
+export const weaponEnchantBonus = enchant => enchant + Math.floor(enchant / 3);
 
 export const WEAPON_TYPES = Object.freeze({
   sword: { name: '劍', dmgType: 'melee', stat: 'str', range: 1.5, interval: 0.9, crit: 5, pierceArmor: 0.3 },
@@ -10,7 +11,7 @@ export const WEAPON_TYPES = Object.freeze({
   halberd: { name: '戟', dmgType: 'melee', stat: 'str', range: 2, interval: 1.2, pullChance: 0.25, twoHanded: true },
   bow: { name: '弓弩', dmgType: 'ranged', stat: 'dex', range: 6, interval: 0.85, usesArrow: true, twoHanded: true },
   hidden: { name: '暗器', dmgType: 'ranged', stat: 'dex', range: 5, interval: 0.85, hits: 2 },
-  staff: { name: '法杖', dmgType: 'magic', stat: 'int', range: 6.5, interval: 1.3 },
+  staff: { name: '法杖', dmgType: 'magic', stat: 'int', range: 6.5, interval: 1.3, damageFactor: 0.75 },
 });
 
 export const STAFF_STRIKE = Object.freeze({ name: '法杖敲擊', dmgType: 'melee', stat: 'str', range: 1.5, interval: 1.3 });
@@ -23,7 +24,7 @@ function equipment(id, name, slot, price, fields) {
     safeEnchant: weapon ? 6 : 4, rare: false, stackable: false,
     icon: 'assets/icons/' + (weapon ? 'weapons/' : 'armors/') + id + '.png', ...fields,
     bonus: { hit: 0, crit: 0, str: 0, dex: 0, int: 0, hp: 0, mp: 0, hpRegen: 0,
-      mpRegen: 0, moveSpeedPct: 0, mpDrain: 0, ...fields.bonus } };
+      mpRegen: 0, moveSpeedPct: 0, mpDrain: 0, magicResist: 0, ...fields.bonus } };
 }
 
 function weapon(id, name, weaponType, dmgMin, dmgMax, price, bonus = {}, other = {}) {
@@ -47,41 +48,41 @@ const weaponRare = { rare: true, sellPrice: 6000 };
 
 export const ITEMS = Object.freeze(Object.fromEntries([
   weapon('short_sword', '精鐵短劍', 'sword', 4, 8, 200),
-  weapon('long_sword', '青鋼長劍', 'sword', 6, 12, 1200, { hit: 1 }),
-  weapon('damascus', '流紋刀', 'blade', 12, 22, 3500, { hit: 2 }),
-  weapon('katana', '寒鐵長劍', 'sword', 10, 18, 8000, { hit: 3, crit: 5 }),
-  weapon('tsurugi', '裂嶽劍', 'sword', 13, 23, null, { hit: 4, str: 1 }, weaponRare),
-  weapon('chopper', '厚背柴刀', 'blade', 6, 9, 200),
-  weapon('ash_spear', '白蠟長槍', 'spear', 4, 8, 200),
-  weapon('iron_spear', '鐵脊長槍', 'spear', 10, 18, 3500, { hit: 2 }),
-  weapon('short_halberd', '木柄短戟', 'halberd', 5, 8, 200),
-  weapon('iron_halberd', '青鐵戟', 'halberd', 11, 19, 3500, { hit: 2 }),
+  weapon('long_sword', '青鋼長劍', 'sword', 9, 15, 1200, { hit: 2 }),
+  weapon('damascus', '流紋刀', 'blade', 23, 35, 3500, { hit: 3 }),
+  weapon('katana', '寒鐵長劍', 'sword', 16, 24, 6500, { hit: 4, crit: 5 }),
+  weapon('tsurugi', '裂嶽劍', 'sword', 24, 34, null, { hit: 6, str: 2 }, weaponRare),
+  weapon('chopper', '厚背柴刀', 'blade', 7, 12, 200),
+  weapon('ash_spear', '白蠟長槍', 'spear', 5, 9, 200),
+  weapon('iron_spear', '鐵脊長槍', 'spear', 19, 28, 3500, { hit: 3 }),
+  weapon('short_halberd', '木柄短戟', 'halberd', 6, 10, 200),
+  weapon('iron_halberd', '青鐵戟', 'halberd', 20, 31, 3500, { hit: 3 }),
   weapon('throwing_knife', '柳葉飛刀', 'hidden', 4, 6, 200),
-  weapon('bone_spike', '透骨釘', 'hidden', 8, 14, 3500, { hit: 2 }),
-  weapon('short_bow', '桑木弓', 'bow', 4, 7, 200),
-  weapon('hunter_bow', '獵妖弓', 'bow', 6, 11, 1500, { hit: 2 }),
-  weapon('crossbow', '機關弩', 'bow', 9, 15, 4500, { hit: 3 }),
-  weapon('yumi_bow', '追月弓', 'bow', 12, 20, null, { hit: 4, dex: 1 }, weaponRare),
-  weapon('wood_staff', '桃木杖', 'staff', 3, 6, 200, { int: 1 }),
-  weapon('crystal_staff', '靈晶杖', 'staff', 5, 9, 2800, { int: 1, mpRegen: 2 }),
-  weapon('mana_staff', '納元杖', 'staff', 7, 12, null, { int: 2, mpDrain: 3, mpRegen: 3 }, weaponRare),
+  weapon('bone_spike', '透骨釘', 'hidden', 13, 21, 3500, { hit: 3 }),
+  weapon('short_bow', '桑木弓', 'bow', 3, 6, 200),
+  weapon('hunter_bow', '獵妖弓', 'bow', 8, 14, 1500, { hit: 2 }),
+  weapon('crossbow', '機關弩', 'bow', 14, 22, 4500, { hit: 4 }),
+  weapon('yumi_bow', '追月弓', 'bow', 18, 26, null, { hit: 5, dex: 2 }, weaponRare),
+  weapon('wood_staff', '桃木杖', 'staff', 4, 7, 200, { int: 1 }),
+  weapon('crystal_staff', '靈晶杖', 'staff', 13, 20, 2800, { int: 1, mpRegen: 2 }),
+  weapon('mana_staff', '納元杖', 'staff', 18, 26, null, { int: 2, mpDrain: 3, mpRegen: 3 }, weaponRare),
   armor('arm_tunic', '外門布袍', 'armor', -1, 150),
   armor('arm_leather', '獸皮甲', 'armor', -3, 600),
-  armor('arm_chain', '鎖環甲', 'armor', -5, 2000),
-  armor('arm_plate', '玄鐵重鎧', 'armor', -7, 6000, { hp: 25 }),
-  armor('arm_magic_chain', '避法靈鎧', 'armor', -6, null, { mp: 20, mpRegen: 2 }, armorRare),
+  armor('arm_chain', '鎖環甲', 'armor', -6, 2000, { hp: 12 }),
+  armor('arm_plate', '玄鐵重鎧', 'armor', -10, 6000, { hp: 32 }),
+  armor('arm_magic_chain', '避法靈鎧', 'armor', -7, null, { mp: 20, mpRegen: 2, magicResist: 18 }, armorRare),
   armor('hlm_leather', '獸皮冠', 'helm', -1, 400),
-  armor('hlm_iron', '鐵脊盔', 'helm', -3, 2200, { hp: 10 }),
-  armor('hlm_elven', '凝神玉冠', 'helm', -2, 2200, { mp: 15 }),
+  armor('hlm_iron', '鐵脊盔', 'helm', -4, 2200, { hp: 12 }),
+  armor('hlm_elven', '凝神玉冠', 'helm', -2, 2200, { mp: 15, magicResist: 5 }),
   armor('clk_cloth', '粗布披風', 'cloak', -1, 500),
-  armor('clk_magic', '避法披風', 'cloak', -2, 3000, { hpRegen: 1, mpRegen: 1 }),
+  armor('clk_magic', '避法披風', 'cloak', -2, 3000, { hpRegen: 1, mpRegen: 1, magicResist: 10 }),
   armor('glv_leather', '獸皮護手', 'gloves', -1, 400),
-  armor('glv_iron', '玄鐵護手', 'gloves', -2, 2400, { hit: 1 }),
+  armor('glv_iron', '玄鐵護手', 'gloves', -3, 2200, { hit: 2 }),
   armor('bot_leather', '輕行皮靴', 'boots', -1, 400),
-  armor('bot_iron', '玄鐵戰靴', 'boots', -2, 2400, { moveSpeedPct: 5 }),
+  armor('bot_iron', '玄鐵戰靴', 'boots', -3, 2200, { moveSpeedPct: 5 }),
   armor('shd_wood', '桃木盾', 'shield', -1, 500),
   armor('shd_elven', '青藤盾', 'shield', -2, 1800),
-  armor('shd_tower', '鎮山盾', 'shield', -4, 5000, { hp: 15 }, { rare: true }),
+  armor('shd_tower', '鎮山盾', 'shield', -6, 5000, { hp: 18 }, { rare: true }),
   item('potion_red', '回春丹', 'potion', 50, '立即恢復 40～55 點氣血。', { hp: [40, 55], cooldown: 0.4 }),
   item('potion_orange', '上品回春丹', 'potion', 140, '立即恢復 90～120 點氣血。', { hp: [90, 120], cooldown: 0.4 }),
   item('potion_white', '極品回春丹', 'potion', 320, '立即恢復 180～230 點氣血。', { hp: [180, 230], cooldown: 0.4 }),

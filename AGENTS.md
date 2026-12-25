@@ -103,7 +103,7 @@ UI 另由 `items.js` 匯入 `WEAPON_TYPES`、`STAFF_STRIKE`，由 `skills.js` �
   name, classId, gender, level, exp, expToNext, realm, hp, maxHp, mp, maxMp, adena, lawful, freeStatPoints, jadePendant, weaponType, dmgType, attackRange, attackInterval, x, y,
   stats:      { str, dex, int, con, wis },   // 不含裝備
   bonusStats: { str, dex, int, con, wis },   // 裝備加成
-  derived: { ac, dmgReduction, meleeMin, meleeMax, rangedMin, rangedMax,
+  derived: { ac, dmgReduction, magicResist, meleeMin, meleeMax, rangedMin, rangedMax,
              weaponMin, weaponMax, magicMult, hitPct, critPct, hpRegen, mpRegen }
 }
 ```

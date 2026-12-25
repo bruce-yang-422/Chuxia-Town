@@ -177,7 +177,7 @@ class EquipmentWindow extends FloatingWindow {
     const lines = [
       `${damageKind} ${derived.weaponMin} ~ ${derived.weaponMax}・${attackRange} 格・${attackInterval.toFixed(2)} 秒`,
       `命中 +${derived.hitPct}%　爆擊 ${derived.critPct}%`,
-      `魔法倍率 ×${derived.magicMult.toFixed(2)}`,
+      `物理減傷 ${derived.dmgReduction}%　法術減傷 ${derived.magicResist}%`,
       `回血 ${derived.hpRegen}　回魔 ${derived.mpRegen} / 3 秒`,
     ];
     this.summaryEl.replaceChildren(...lines.map((text) => h('div', { text })));
@@ -205,7 +205,8 @@ const DERIVED_ROWS = [
   ['命中補正', (d) => `${d.hitPct}%`],
   ['爆擊率', (d) => `${d.critPct}%`],
   ['防禦力 護體', (d) => d.ac],
-  ['物理減傷', (d) => d.dmgReduction],
+  ['物理減傷', (d) => `${d.dmgReduction}%`],
+  ['法術減傷', (d) => `${d.magicResist}%`],
   ['自然回血 / 3 秒', (d) => d.hpRegen],
   ['自然回魔 / 3 秒', (d) => d.mpRegen],
 ];

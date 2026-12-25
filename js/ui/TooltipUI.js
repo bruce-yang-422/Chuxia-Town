@@ -1,7 +1,7 @@
 // 全域單例 Tooltip，以及裝備 / 道具 / 技能的內容產生器。
 
 import { h, fmt, enchantClass } from './dom.js';
-import { STAFF_STRIKE, WEAPON_TYPES } from '../data/items.js';
+import { STAFF_STRIKE, WEAPON_TYPES, weaponEnchantBonus } from '../data/items.js';
 import { STAT_LABELS, isEquipment, titled, SLOT_LABELS } from './GameData.js';
 
 const OFFSET = 14;
@@ -10,7 +10,7 @@ const MARGIN = 12;
 const BONUS_LABELS = {
   hit: ['命中', '%'], crit: ['爆擊', '%'], str: ['力道', ''], dex: ['身法', ''], int: ['神識', ''],
   hp: ['氣血', ''], mp: ['靈力', ''], hpRegen: ['回血', ''], mpRegen: ['回魔', ''],
-  moveSpeedPct: ['移速', '%'], mpDrain: ['普攻吸魔', ''],
+  moveSpeedPct: ['移速', '%'], mpDrain: ['普攻吸魔', ''], magicResist: ['法術減傷', '%'],
 };
 
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
@@ -77,8 +77,9 @@ const section = (...children) => h('div', { class: 'tt-section' }, ...children);
 function comparableStats(def, enchant) {
   const stats = {};
   if (def.category === 'weapon') {
-    stats['最小傷'] = def.dmgMin + enchant;
-    stats['最大傷'] = def.dmgMax + enchant;
+    const damage = weaponEnchantBonus(enchant);
+    stats['最小傷'] = def.dmgMin + damage;
+    stats['最大傷'] = def.dmgMax + damage;
   } else {
     stats['防禦'] = -def.acMod + enchant;
   }
@@ -104,6 +105,7 @@ function compareSection(ui, def, enchant) {
 
 function equipmentSections(ui, def, enchant) {
   const weapon = def.category === 'weapon';
+  const damage = weapon ? weaponEnchantBonus(enchant) : 0;
   const kind = weapon ? `武器（${def.twoHanded ? '雙手' : '單手'}）` : `防具（${SLOT_LABELS[def.slot]}）`;
   const suffix = enchant > 0 ? ` (+${enchant} 祭煉)` : '';
   const over = enchant - def.safeEnchant;
@@ -115,7 +117,7 @@ function equipmentSections(ui, def, enchant) {
     line(kind, 'muted'),
     weapon && weaponDetails(ui, def),
     section(
-      line(weapon ? `攻擊力：${def.dmgMin} ~ ${def.dmgMax}${suffix}` : `防禦力：護體 ${def.acMod - enchant}${suffix}`),
+      line(weapon ? `攻擊力：${def.dmgMin + damage} ~ ${def.dmgMax + damage}${suffix}` : `防禦力：護體 ${def.acMod - enchant}${suffix}`),
       line(`安定值：+${def.safeEnchant}${safeNote}`, over >= 0 ? 'warn' : ''),
       bonuses.length > 0 && line(`特殊屬性：${bonuses.join('、')}`),
     ),

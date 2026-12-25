@@ -1,6 +1,6 @@
 import Entity from './Entity.js';
 import { CLASSES, EXP_TO_NEXT, MAX_LEVEL, STAT_KEYS, getAvatarId, getCharacterGender, realmOf } from '../data/classes.js';
-import { ITEMS, EQUIPMENT_SLOTS, MAX_ENCHANT, STAFF_STRIKE, UNARMED, WEAPON_TYPES } from '../data/items.js';
+import { ITEMS, EQUIPMENT_SLOTS, MAX_ENCHANT, STAFF_STRIKE, UNARMED, WEAPON_TYPES, weaponEnchantBonus } from '../data/items.js';
 import { VILLAGE_SPAWN } from '../data/mapData.js';
 import { clamp } from '../core/IsoMath.js';
 
@@ -72,7 +72,7 @@ export class Player extends Entity {
 
   refreshDerived() {
     const totals = { ...this.stats };
-    const bonuses = { hit: 0, crit: 0, hp: 0, mp: 0, hpRegen: 0, mpRegen: 0, moveSpeedPct: 0, mpDrain: 0 };
+    const bonuses = { hit: 0, crit: 0, hp: 0, mp: 0, hpRegen: 0, mpRegen: 0, moveSpeedPct: 0, mpDrain: 0, magicResist: 0 };
     let armorAC = 0;
     for (const entry of Object.values(this.equipment)) {
       if (!entry) continue;
@@ -102,6 +102,9 @@ export class Player extends Entity {
   }
   get weapon() { return this.equipment.weapon ? ITEMS[this.equipment.weapon.itemId] : null; }
   get weaponEnchant() { return this.equipment.weapon?.enchant ?? 0; }
+  get levelDamage() { return Math.floor((this.level - 1) / 5); }
+  get weaponBonusDamage() { return this.levelDamage + weaponEnchantBonus(this.weaponEnchant) + this.buffBonus('damage'); }
+  get magicResist() { return clamp(this.bonuses.magicResist, 0, 45); }
   get weaponStyle() {
     const type = this.weapon?.weaponType;
     if (type === 'staff' && this.classId !== 'mage') return STAFF_STRIKE;

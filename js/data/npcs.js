@@ -1,7 +1,7 @@
 import { ITEMS } from './items.js';
 
 const blacksmithItems = Object.values(ITEMS)
-  .filter(item => (item.category === 'weapon' || item.category === 'armor') && item.price !== null && item.weaponType !== 'staff')
+  .filter(item => (item.category === 'weapon' || item.category === 'armor') && item.price !== null)
   .map(item => item.id);
 const merchantItems = Object.values(ITEMS)
   .filter(item => item.slot === undefined && item.price !== null)

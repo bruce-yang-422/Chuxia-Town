@@ -12,10 +12,14 @@ export function hitChance({ type, level, targetLevel, targetAc, stat = 0, hit = 
   if (type === 'magic') {
     return clamp((80 + (level - targetLevel) * 0.6 + stat * 0.5 + hit) / PERCENT, 0.4, 0.98);
   }
-  return clamp((65 + (level - targetLevel) + targetAc * 1.5 + stat + hit) / PERCENT, 0.2, 0.95);
+  const defense = clamp(targetAc, -35, 12) * 0.65;
+  return clamp((72 + (level - targetLevel) * 0.8 + defense + stat * 0.8 + hit) / PERCENT, 0.25, 0.95);
 }
 
-export function physicalReduction(ac) { return Math.floor(Math.max(0, -ac) * 0.35); }
+export function physicalReduction(ac) {
+  const armor = Math.max(0, -ac);
+  return Math.floor(66 * armor / (armor + 35));
+}
 
 export class CombatSystem {
   constructor(world) { this.world = world; }
@@ -31,7 +35,7 @@ export class CombatSystem {
     const from = map.getZone(point.x, point.y);
     const to = map.getZone(target.x, target.y);
     if (target.monsterId === TRAINING_DUMMY) return from.zoneId === 'training' && to.zoneId === 'training';
-    return from.zoneType !== 'safe' && to.zoneType !== 'safe';
+    return from.zoneType !== 'safe' && to.zoneType !== 'safe' && this.world.canMonsterFightAt(target, point);
   }
 
   inRange(source, target, range) {
@@ -60,13 +64,13 @@ export class CombatSystem {
 
   weaponStrike(target, type, multiplier = 1, skill = false) {
     const { player, inventory, random } = this.world;
-    const { weapon, weaponEnchant, totalStats, bonuses, weaponStyle } = player;
+    const { weapon, weaponBonusDamage, totalStats, bonuses, weaponStyle } = player;
     let ammo = 0;
     if (weaponStyle.usesArrow) ammo = inventory.consume('item_arrow_silver') ? 2 + (target.data.undead ? 4 : 0) : -2;
     const stat = totalStats[weaponStyle.stat];
     const raw = randInt(weapon?.dmgMin ?? 1, weapon?.dmgMax ?? 3, random) +
-      Math.floor(stat * 0.5) + weaponEnchant + ammo + player.buffBonus('damage');
-    const damage = raw * (type === 'magic' ? player.magicMultiplier : 1) * multiplier;
+      Math.floor(stat * 0.5) + weaponBonusDamage + ammo;
+    const damage = raw * (type === 'magic' ? player.magicMultiplier : 1) * (weaponStyle.damageFactor ?? 1) * multiplier;
     const options = { type, raw: damage, stat, hit: bonuses.hit + player.buffBonus('hit'),
       crit: bonuses.crit + (weaponStyle.crit ?? 0), pierceArmor: weaponStyle.pierceArmor };
     const result = this.roll(player, target, options);
@@ -135,7 +139,7 @@ export class CombatSystem {
     const start = cellOf(target), towards = cellOf(player);
     const x = start.x + Math.sign(towards.x - start.x), y = start.y + Math.sign(towards.y - start.y);
     const stop = { x, y };
-    if ((x !== towards.x || y !== towards.y) && this.world.isMonsterWalkable(x, y) && this.world.hasLineOfSight(start, stop) &&
+    if ((x !== towards.x || y !== towards.y) && this.world.isMonsterWalkable(x, y, target) && this.world.hasLineOfSight(start, stop) &&
         !monsters.some(enemy => enemy !== target && enemy.alive && distance(enemy, stop) < 0.75)) {
       target.teleport(x, y);
     }
@@ -147,8 +151,8 @@ export class CombatSystem {
       targetAc: target.ac, stat, hit });
     if (this.world.random() >= chance) return { dmg: 0, isCrit: false, isMiss: true };
     const isCrit = this.world.random() < (6 + crit) / PERCENT;
-    const reduction = type === 'magic' ? 0 : Math.floor(physicalReduction(target.ac) * (1 - pierceArmor));
-    return { dmg: Math.max(1, Math.floor(raw * (isCrit ? 1.5 : 1)) - reduction), isCrit, isMiss: false };
+    const reduction = type === 'magic' ? target.magicResist ?? 0 : physicalReduction(target.ac) * (1 - pierceArmor);
+    return { dmg: Math.max(1, Math.floor(raw * (isCrit ? 1.5 : 1) * (1 - reduction / PERCENT))), isCrit, isMiss: false };
   }
 
   projectile(assetId, from, target, speed, onImpact) {
@@ -211,7 +215,8 @@ export class CombatSystem {
     this.world.sound('sfx_fireball');
     if (distance(player, location) <= radius + 5) this.world.camera?.shake(9, 320);
     if (this.canFight(monster) && distance(player, location) <= radius) {
-      return this.damagePlayer(monster.name, { dmg: damage, isCrit: false, isMiss: false });
+      const dmg = Math.max(1, Math.floor(damage * (1 - physicalReduction(player.ac) * 0.7 / PERCENT)));
+      return this.damagePlayer(monster.name, { dmg, isCrit: false, isMiss: false });
     }
     return false;
   }
@@ -261,7 +266,7 @@ export class CombatSystem {
   useTalisman(item, target) {
     const { player } = this.world;
     if (!this.canFight(target) || !this.inRange(player, target, item.range)) {
-      return this.world.fail('符籙需要有效目標，且雙方須在安全區外與射程內。');
+      return this.world.fail('符籙需要戰鬥區域內、射程可及的目標。');
     }
     if (player.mp < item.mpCost) return this.world.fail('靈力不足。');
     player.mp -= item.mpCost;
@@ -287,7 +292,7 @@ export class CombatSystem {
     const { int } = player.totalStats;
     const magicMultiplier = player.magicMultiplier;
     const hit = player.buffBonus('hit');
-    const bonus = player.buffBonus('damage');
+    const bonus = player.buffBonus('damage') + Math.floor(player.levelDamage / 2);
     const asset = area ? 'vfx_fireball_proj' : 'vfx_energy_bolt';
     this.projectile(asset, player, target, 12, () => {
       const center = cellOf(target);
