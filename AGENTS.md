@@ -37,12 +37,13 @@ UI 另由 `items.js` 匯入 `WEAPON_TYPES`、`STAFF_STRIKE`，由 `skills.js` �
 | `getSaveInfo()` | `{ status: 'none'\|'ok'\|'corrupt', summary?: { name, classId, gender, level, realm, zoneName, adena, savedAt } }`。毀損時須已完成備份 |
 | `newGame({ name, gender })` | 建立外門弟子並寫入存檔，回傳玩家快照。`gender` 為 `male` 或 `female` |
 | `continueGame()` | 讀檔，回傳玩家快照；失敗回傳 `null` |
+| `enterGm()` | 建立或讀取獨立的滿級 GM 角色，回傳 `{ isNew, player }`。無法使用 GM 存檔時回傳 `null` |
 | `stop()` | 返回標題，清空世界 |
 | `update(dt)` | `dt` 單位為秒，已限制 `<= 0.05` |
 | `render(ctx, width, height, density = 1)` | 依 CSS 寬高與指定像素密度繪圖。正式入口傳入限制於 1～2 的 DPR |
-| `saveNow()` / `resetSave()` | 立即存檔／刪除存檔 |
-| `exportSave()` | 回傳 JSON 字串 |
-| `importSave(text)` | 驗證、寫入並載入世界，回傳 `{ ok, error? }` |
+| `saveNow()` / `resetSave()` | 立即儲存／刪除目前角色的存檔 |
+| `exportSave()` | 回傳目前角色的 JSON 存檔 |
+| `importSave(text)` | 驗證角色類型後寫入目前存檔欄並載入世界，回傳 `{ ok, error? }` |
 
 `main.js` 會在 `newGame` / `continueGame` / `importSave` 成功後發送 `game:started`。**邏輯層收到後必須完整重發一次** `player:vitals`、`player:zone`、`player:buffs`、`inventory:update`、`hotbar:update`、`quest:update`；UI 在發送該事件前才重置，更早發出的狀態會遺失。讀到死亡狀態的存檔時，請在 `game:started` 派送結束後（`queueMicrotask`）再發 `player:died`。
 

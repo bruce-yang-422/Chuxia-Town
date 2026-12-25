@@ -1,7 +1,8 @@
 // 全螢幕彈窗：標題創角、死亡、通關、操作說明、系統選單與通用確認框。
 
 import { h, button, fmt, fmtDuration, icon } from './dom.js';
-import { CHARACTER_GENDERS, getAvatarId } from '../data/classes.js';
+import { CHARACTER_GENDERS, getAvatarId, MAX_LEVEL } from '../data/classes.js';
+import { MAX_ENCHANT } from '../data/items.js';
 
 const DEFAULT_NAME = '初霞散修';
 const MAX_NAME = 12;
@@ -107,16 +108,31 @@ export class ModalUI {
     document.documentElement.classList.remove('is-dead');
     const info = this.#ui.world.getSaveInfo();
     const logo = this.#ui.assets.getSrc('ui', 'ui_logo');
-    const content = h('div', { class: 'title-content' });
+    const content = h('div', {});
     const screen = h('div', { class: 'title-screen' },
       logo
         ? h('img', { class: 'title-logo', src: logo, alt: '初霞鎮 Chuxia Town' })
         : h('h1', { class: 'title-text' }, '初霞鎮', h('small', { text: 'CHUXIA TOWN' })),
-      content);
+      h('div', { class: 'title-content' }, content, this.#gmEntry()));
     this.#push({ id: 'title', el: screen, closable: false, pauses: true });
 
     if (info.status === 'ok') content.replaceChildren(this.#continueCard(info.summary, content));
     else content.replaceChildren(this.#createPanel(info));
+  }
+
+  #gmEntry() {
+    const message = h('p', { class: 'notice', role: 'alert', hidden: true });
+    const enter = () => {
+      const session = this.#ui.world.enterGm();
+      if (session) this.#ui.session.start(session);
+      else {
+        message.textContent = '無法使用 GM 角色的瀏覽器存檔。';
+        message.hidden = false;
+      }
+    };
+    return h('div', {},
+      button(`進入 GM 角色・Lv.${MAX_LEVEL}・全套 +${MAX_ENCHANT}`, enter, { class: 'lineage-btn wide' }),
+      message);
   }
 
   #portrait(classId, gender, decorative = false) {

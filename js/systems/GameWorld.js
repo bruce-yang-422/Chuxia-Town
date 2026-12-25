@@ -5,10 +5,10 @@ import { SKILLS, skillForClass } from '../data/skills.js';
 import { NPCS } from '../data/npcs.js';
 import { clamp, distance, randInt } from '../core/IsoMath.js';
 import { findPath } from '../core/Pathfinding.js';
-import SaveManager from '../core/SaveManager.js';
+import SaveManager, { SaveSlotMismatchError } from '../core/SaveManager.js';
 import Camera from '../core/Camera.js';
 import AudioSynth from '../core/AudioSynth.js';
-import Player, { createStatsLog } from '../entities/Player.js';
+import Player, { createGmPlayer, createStatsLog } from '../entities/Player.js';
 import Monster from '../entities/Monster.js';
 import NPC from '../entities/NPC.js';
 import GroundItem from '../entities/GroundItem.js';
@@ -35,7 +35,8 @@ export class GameWorld {
     storage, saveManager } = {}) {
     Object.assign(this, { bus, assets, camera, map, random });
     if (camera) camera.heightAt = map.heightAt;
-    this.saveManager = saveManager ?? new SaveManager(bus, storage);
+    this.adventureSave = saveManager ?? new SaveManager(bus, storage);
+    this.gmSave = new SaveManager(bus, storage ?? saveManager?.storage, { gm: true });
     this.audio = new AudioSynth(bus);
     this.renderer = canvas ? new Renderer(canvas, { assets, camera, map }) : null;
     this.combat = new CombatSystem(this);
@@ -81,14 +82,15 @@ export class GameWorld {
   log(type, text) { this.emit('log:push', { type, text }); }
   sound(soundId) { this.emit('sound:play', { soundId }); }
   fail(text) { this.log('danger', text); return false; }
+  get saveManager() { return this.player?.isGM ? this.gmSave : this.adventureSave; }
   save() { return this.saveManager.save(this.player); }
   saveNow() { return this.save(); }
   resetSave() { return this.saveManager.reset(); }
   exportSave() { return this.saveManager.exportJSON(this.player); }
 
   getSaveInfo() {
-    const save = this.saveManager.load();
-    if (!save) return { status: this.saveManager.lastError === 'corrupt' ? 'corrupt' : 'none' };
+    const save = this.adventureSave.load();
+    if (!save) return { status: this.adventureSave.lastError === 'corrupt' ? 'corrupt' : 'none' };
     const { name, classId, gender, level, position, adena } = save.player;
     const { zoneName } = this.map.getZone(position.x, position.y);
     return { status: 'ok', summary: { name, classId, gender, level, realm: realmOf(level).label, zoneName, adena, savedAt: save.savedAt } };
@@ -100,10 +102,20 @@ export class GameWorld {
     return this.getPlayer();
   }
 
-  continueGame(data = this.saveManager.load()) {
+  continueGame(data = this.adventureSave.load()) {
     if (!data) return null;
     this.activate(Player.fromSave(data));
     return this.getPlayer();
+  }
+
+  enterGm() {
+    const save = this.gmSave.load();
+    if (save) return { player: this.continueGame(save), isNew: false };
+    if (this.gmSave.lastError === 'storage') return null;
+    const player = createGmPlayer();
+    if (!this.gmSave.save(player)) return null;
+    this.activate(player);
+    return { player: this.getPlayer(), isNew: true };
   }
 
   importSave(raw) {
@@ -112,7 +124,10 @@ export class GameWorld {
       if (!save) return { ok: false, error: '無法寫入瀏覽器存檔。' };
       this.continueGame(save);
       return { ok: true };
-    } catch {
+    } catch (error) {
+      if (error instanceof SaveSlotMismatchError) {
+        return { ok: false, error: '存檔屬於另一種角色，請回標題切換角色後再匯入。' };
+      }
       return { ok: false, error: '存檔內容或版本不符，請選擇有效的初霞鎮存檔。' };
     }
   }

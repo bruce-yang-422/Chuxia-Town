@@ -1,10 +1,28 @@
 import Entity from './Entity.js';
 import { CLASSES, EXP_TO_NEXT, MAX_LEVEL, STAT_KEYS, getAvatarId, getCharacterGender, realmOf } from '../data/classes.js';
-import { ITEMS, EQUIPMENT_SLOTS, STAFF_STRIKE, UNARMED, WEAPON_TYPES } from '../data/items.js';
+import { ITEMS, EQUIPMENT_SLOTS, MAX_ENCHANT, STAFF_STRIKE, UNARMED, WEAPON_TYPES } from '../data/items.js';
 import { VILLAGE_SPAWN } from '../data/mapData.js';
 import { clamp } from '../core/IsoMath.js';
 
 export const DEFAULT_NAME = '初霞散修';
+
+const GM_EQUIPMENT = {
+  weapon: 'eq_wpn_tsurugi', shield: 'eq_shd_tower', helm: 'eq_hlm_iron',
+  armor: 'eq_arm_plate', cloak: 'eq_clk_magic', gloves: 'eq_glv_iron', boots: 'eq_bot_iron',
+};
+const GM_SPARE_WEAPONS = ['eq_wpn_damascus', 'eq_wpn_iron_spear', 'eq_wpn_iron_halberd', 'eq_wpn_yumi_bow', 'eq_wpn_bone_spike'];
+
+export function createGmPlayer() {
+  const player = new Player({ name: '初霞 GM', isGM: true });
+  player.equipment = Object.fromEntries(EQUIPMENT_SLOTS.map(slot =>
+    [slot, player.makeItem(GM_EQUIPMENT[slot], 1, MAX_ENCHANT)]));
+  player.inventory = [
+    ...GM_SPARE_WEAPONS.map(id => player.makeItem(id, 1, MAX_ENCHANT)),
+    ...player.inventory.filter(entry => !ITEMS[entry.itemId].slot),
+  ];
+  player.gainExperience(EXP_TO_NEXT.reduce((total, exp) => total + exp, 0));
+  return player;
+}
 
 export function createStatsLog() {
   return { playTimeSec: 0, monstersKilled: 0, bossKilled: 0, maxEnchantReached: 0,
@@ -22,7 +40,7 @@ export class Player extends Entity {
   nextUid = 1;
   quests = { completed: [], active: null };
 
-  constructor({ name = DEFAULT_NAME, classId = 'novice', gender } = {}) {
+  constructor({ name = DEFAULT_NAME, classId = 'novice', gender, isGM = false } = {}) {
     if (!Object.hasOwn(CLASSES, classId)) throw new RangeError('Unknown class: ' + classId);
     const vocation = CLASSES[classId];
     const safeName = Array.from(String(name).replace(/[\u0000-\u001f\u007f]/gu, '').trim()).slice(0, 12).join('');
@@ -32,6 +50,7 @@ export class Player extends Entity {
     super({ id: 'player', name: safeName || DEFAULT_NAME, spriteId, ...VILLAGE_SPAWN });
     this.classId = classId;
     this.gender = characterGender;
+    this.isGM = isGM;
     this.vocation = vocation;
     this.stats = { ...vocation.baseStats };
     this.adena = vocation.adena;
@@ -191,9 +210,9 @@ export class Player extends Entity {
   }
 
   serialize() {
-    const { name, classId, gender, level, exp, hp, mp, adena, lawful, freeStatPoints, stats,
+    const { name, classId, gender, isGM, level, exp, hp, mp, adena, lawful, freeStatPoints, stats,
       equipment, inventory, hotbar, nextUid, growthHp, growthMp, polymorphSprite } = this;
-    return { name, classId, gender, level, exp, hp, mp, adena, lawful, freeStatPoints, stats: { ...stats },
+    return { name, classId, gender, ...(isGM ? { isGM } : {}), level, exp, hp, mp, adena, lawful, freeStatPoints, stats: { ...stats },
       position: this.navigationStart, equipment: Object.fromEntries(Object.entries(equipment)
         .map(([slot, item]) => [slot, item && { ...item }])),
       inventory: inventory.map(item => item && { ...item }), hotbar: [...hotbar], nextUid, growthHp, growthMp,

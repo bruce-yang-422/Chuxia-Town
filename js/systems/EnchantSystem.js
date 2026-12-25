@@ -1,7 +1,7 @@
-import { ITEMS } from '../data/items.js';
+import { ITEMS, MAX_ENCHANT } from '../data/items.js';
 
 export function enchantChance(current, safe, blessed = false) {
-  if (current >= 9) return 0;
+  if (current >= MAX_ENCHANT) return 0;
   if (current < safe) return 1;
   const chances = blessed ? [0.55, 0.38, 0.25, 0.15] : [0.5, 0.33, 0.2, 0.12];
   return chances[Math.min(current - safe, 3)];
@@ -35,7 +35,7 @@ export class EnchantSystem {
     const target = inventory.getEquipmentEntry(targetReference);
     const scroll = ITEMS[inventory.find(scrollUid)?.itemId];
     const item = ITEMS[target?.itemId];
-    if (!scroll?.targetType || !target || item?.category !== scroll.targetType || target.enchant >= 9) return null;
+    if (!scroll?.targetType || !target || item?.category !== scroll.targetType || target.enchant >= MAX_ENCHANT) return null;
     return { itemName: item.name, scrollName: scroll.name, oldEnchant: target.enchant,
       chance: enchantChance(target.enchant, item.safeEnchant, scroll.blessed),
       risky: target.enchant >= item.safeEnchant, targetUid: target.uid };
@@ -63,7 +63,7 @@ export class EnchantSystem {
         const roll = random();
         jump = roll < 0.55 ? 1 : roll < 0.85 ? 2 : 3;
       }
-      newEnchant = Math.min(9, target.enchant + jump);
+      newEnchant = Math.min(MAX_ENCHANT, target.enchant + jump);
       jump = newEnchant - target.enchant;
       target.enchant = newEnchant;
       player.statsLog.maxEnchantReached = Math.max(player.statsLog.maxEnchantReached, newEnchant);

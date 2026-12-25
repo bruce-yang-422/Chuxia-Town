@@ -1,6 +1,7 @@
 export const EQUIPMENT_SLOTS = Object.freeze(['weapon', 'shield', 'helm', 'armor', 'cloak', 'gloves', 'boots']);
 export const MAX_INVENTORY_SLOTS = 30;
 export const MAX_STACK = 999;
+export const MAX_ENCHANT = 9;
 
 export const WEAPON_TYPES = Object.freeze({
   sword: { name: '劍', dmgType: 'melee', stat: 'str', range: 1.5, interval: 0.9, crit: 5, pierceArmor: 0.3 },

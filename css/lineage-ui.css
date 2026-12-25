@@ -789,6 +789,7 @@ kbd {
 }
 .has-title-bg .title-screen::before { display: none; }
 .title-screen > * { position: relative; }
+.title-content { display: grid; gap: 12px; max-width: 100%; }
 .title-logo { width: min(640px, 82vw); filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.75)); }
 .title-text {
   text-align: center;

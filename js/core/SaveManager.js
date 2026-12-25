@@ -1,11 +1,12 @@
 import { CLASSES, EXP_TO_NEXT, MAX_LEVEL, STAT_KEYS, getCharacterGender } from '../data/classes.js';
-import { ITEMS, EQUIPMENT_SLOTS, MAX_INVENTORY_SLOTS, MAX_STACK } from '../data/items.js';
+import { ITEMS, EQUIPMENT_SLOTS, MAX_ENCHANT, MAX_INVENTORY_SLOTS, MAX_STACK } from '../data/items.js';
 import { BUFFS, SKILLS } from '../data/skills.js';
 import { MAP, VILLAGE_SPAWN } from '../data/mapData.js';
 import { QUESTS } from '../data/quests.js';
 import { MONSTERS } from '../data/monsters.js';
 
 export const SAVE_KEY = 'hv_save_v1';
+export const GM_SAVE_KEY = 'hv_gm_save';
 export const CORRUPT_BACKUP_KEY = 'hv_save_corrupt_backup';
 export const SAVE_VERSION = 2;
 export const LEGACY_BACKUP_KEY = 'hv_save_v1_backup';
@@ -17,6 +18,8 @@ const LEGACY_GROWTH = { knight: [28, 3], elf: [19, 8], mage: [14, 14] };
 export const AUTOSAVE_INTERVAL = 30;
 
 const polymorphs = ['poly_death_knight', 'poly_dark_elf', 'poly_archmage'];
+
+export class SaveSlotMismatchError extends Error {}
 
 function record(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -96,6 +99,8 @@ export function parseSave(raw) {
       !STAT_KEYS.every(key => integer(player.stats[key], 1, 100)) ||
       !Array.isArray(player.inventory) || player.inventory.length > MAX_INVENTORY_SLOTS ||
       !Array.isArray(player.hotbar) || player.hotbar.length !== 8) invalid();
+  const isGM = player.isGM === true;
+  if (isGM && (legacy || player.classId !== 'novice' || player.level !== MAX_LEVEL)) invalid();
 
   if (legacy) {
     if (!Object.hasOwn(LEGACY_GROWTH, player.classId)) invalid();
@@ -110,7 +115,7 @@ export function parseSave(raw) {
     const qty = value.qty ?? 1;
     const enchant = value.enchant ?? 0;
     if (item.category === 'currency' || !integer(qty, 1, item.stackable ? MAX_STACK : 1) ||
-        !integer(enchant, 0, item.slot ? 9 : 0) ||
+        !integer(enchant, 0, item.slot ? MAX_ENCHANT : 0) ||
         (slot && (slot !== item.slot || (item.allowedClasses.length && !item.allowedClasses.includes(player.classId))))) invalid();
     let { uid } = value;
     if (uid === undefined && slot) {
@@ -154,6 +159,7 @@ export function parseSave(raw) {
     saveVersion: SAVE_VERSION, savedAt: number(save.savedAt) ? save.savedAt : 0, statsLog,
     player: {
       name: player.name, classId: player.classId, gender: getCharacterGender(player.classId, player.gender),
+      ...(isGM ? { isGM } : {}),
       level: player.level, exp: player.exp,
       hp: player.hp, mp: player.mp, adena: player.adena, lawful: player.lawful,
       freeStatPoints: player.freeStatPoints, stats: Object.fromEntries(STAT_KEYS.map(key => [key, player.stats[key]])),
@@ -171,12 +177,18 @@ export class SaveManager {
   savedAt = 0;
   lastError = null;
 
-  constructor(bus, storage) {
+  constructor(bus, storage, { gm = false } = {}) {
     this.bus = bus;
     this.storage = storage;
+    this.gm = gm;
+    this.key = gm ? GM_SAVE_KEY : SAVE_KEY;
   }
 
   getStorage() { return this.storage === undefined ? globalThis.localStorage : this.storage; }
+
+  checkSlot(save) {
+    if ((save.player.isGM === true) !== this.gm) throw new SaveSlotMismatchError();
+  }
 
   snapshot(player) {
     return { saveVersion: SAVE_VERSION, savedAt: Date.now(), player: player.serialize(), statsLog: { ...player.statsLog } };
@@ -192,15 +204,16 @@ export class SaveManager {
   }
 
   write(save) {
+    this.checkSlot(save);
     const storage = this.getStorage();
     if (!storage) return this.writeFailure();
-    const priorRaw = storage.getItem(SAVE_KEY);
-    if (priorRaw) {
+    const priorRaw = storage.getItem(this.key);
+    if (!this.gm && priorRaw) {
       let version;
       try { version = JSON.parse(priorRaw)?.saveVersion; } catch { /* Invalid saves use the corruption backup. */ }
       if (version === 1) storage.setItem(LEGACY_BACKUP_KEY, priorRaw);
     }
-    storage.setItem(SAVE_KEY, JSON.stringify(save));
+    storage.setItem(this.key, JSON.stringify(save));
     this.elapsed = 0;
     this.savedAt = save.savedAt;
     this.lastError = null;
@@ -218,7 +231,7 @@ export class SaveManager {
     this.lastError = null;
     let raw;
     try {
-      raw = this.getStorage()?.getItem(SAVE_KEY);
+      raw = this.getStorage()?.getItem(this.key);
     } catch {
       this.lastError = 'storage';
       return null;
@@ -230,16 +243,18 @@ export class SaveManager {
       const source = JSON.parse(raw);
       legacy = source?.saveVersion === 1;
       save = parseSave(source);
+      this.checkSlot(save);
     } catch {
       this.lastError = 'corrupt';
       try {
         const storage = this.getStorage();
-        storage.setItem(CORRUPT_BACKUP_KEY, raw);
-        storage.removeItem(SAVE_KEY);
+        storage.setItem(this.gm ? GM_SAVE_KEY + '_corrupt_backup' : CORRUPT_BACKUP_KEY, raw);
+        storage.removeItem(this.key);
       } catch {
         // Keep the original slot if the backup cannot be written.
+        if (this.gm) this.lastError = 'storage';
       }
-      this.bus?.emit('log:push', { type: 'danger', text: '無法讀取原有存檔，請建立新角色。' });
+      this.bus?.emit('log:push', { type: 'danger', text: this.gm ? '無法讀取原有 GM 存檔。' : '無法讀取原有存檔，請建立新角色。' });
       return null;
     }
     if (legacy) {
@@ -264,6 +279,7 @@ export class SaveManager {
   importJSON(raw) {
     const source = JSON.parse(raw);
     const save = parseSave(source);
+    this.checkSlot(save);
     save.savedAt = Date.now();
     try {
       if (source.saveVersion === 1) {
@@ -284,7 +300,7 @@ export class SaveManager {
     try {
       const storage = this.getStorage();
       if (!storage) return false;
-      storage.removeItem(SAVE_KEY);
+      storage.removeItem(this.key);
       this.elapsed = 0;
       this.savedAt = 0;
       this.lastError = null;

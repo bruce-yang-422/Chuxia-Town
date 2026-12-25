@@ -59,6 +59,7 @@
 - `js/data` 定義職業、兵器、技能、怪物、地圖、NPC、任務與藏經閣問答。`js/systems` 實作遊戲世界、戰鬥、交易、祭煉、任務與渲染。
 - `AssetManager` 依 [素材索引](assets/manifest.json) 預載 PNG 與 SVG。掉落物依 ID 選取固定格，稀有物品另繪金色星芒。
 - `localStorage` 使用 `hv_save_v1`。`saveVersion: 2` 包含 `player.gender`、`player.quests`、地域等級與統計，階段名稱由等級推導。缺少性別欄位時沿用身分原本的造型。版本 1 經讀取／匯入驗證轉換，原始 JSON 留於 `hv_save_v1_backup`。
+- 標題的「進入 GM 角色」會建立或讀取 `hv_gm_save`。初霞 GM 首次進入為 Lv.50，持 +9 裂嶽劍並穿戴全套 +9 護具，另備五種 +9 兵器。GM 存檔帶有 `player.isGM: true`，兩種角色的進度各自儲存，匯入須與目前角色類型相符。
 - `player.quests` 格式為 `{ completed: ["q_first_steps"], active: { id: "q_training", progress: 2 } }`。
 
 [整合介面](AGENTS.md) · [開發契約](ai_agent.md) · [QA 報告](docs/QA_REPORT.md)
