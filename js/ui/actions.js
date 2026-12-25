@@ -10,7 +10,7 @@ export function createActions(ui) {
   const warn = (text) => bus.emit('log:push', { type: 'danger', text });
 
   const actions = {
-    /** 背包雙擊。 */
+    /** 儲物袋雙擊。 */
     activate(entry) {
       if (enchantTargetOf(entry.itemId)) ui.enchant.start(entry.uid);
       else if (isEquipment(data.item(entry.itemId))) world.equip(entry.uid);
@@ -37,7 +37,7 @@ export function createActions(ui) {
       else warn(`${data.item(id).name} 已經用完了。`);
     },
 
-    /** 高強化或稀有裝備需二次確認。 */
+    /** 高祭煉或稀有裝備需二次確認。 */
     async sell(entry, qty) {
       const def = data.item(entry.itemId);
       const enchant = entry.enchant ?? 0;
@@ -51,7 +51,7 @@ export function createActions(ui) {
           id: 'sell',
           title: '確認出售',
           danger: true,
-          body: [h('p', { text: `確定要以 ${fmt(price)} 天幣賣出 [${titled(def.name, enchant)}] 嗎？` })],
+          body: [h('p', { text: `確定要以 ${fmt(price)} 靈石賣出 [${titled(def.name, enchant)}] 嗎？` })],
           okText: '賣出',
         });
         if (!ok) return;
@@ -69,7 +69,7 @@ export function createActions(ui) {
       } else if (payload.kind === 'skill' || isBindable(data.item(payload.id))) {
         world.setHotbar(target.index, payload.id);
       } else {
-        warn('只有藥水、卷軸與技能可以放入快捷列。');
+        warn('只有丹藥、符籙與技能可以放入快捷列。');
       }
     },
   };

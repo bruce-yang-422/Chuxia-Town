@@ -1,5 +1,6 @@
-// 純 Web Audio API 中古奇幻動態背景音樂與戰鬥配樂合成器（零外部音檔依賴）
-// 支援 9 首曲目、lookahead 精準排程、平滑淡入淡出、輕量空間殘響與情境自動切換。
+// 純 Web Audio API 中式修仙動態背景音樂與戰鬥配樂合成器（初霞鎮專用，零外部音檔依賴）
+// 內建 8 種國風民樂合成音色（古箏、琵琶、竹笛、洞簫、二胡、古琴、雲海 Pad、戰號）與 5 種傳統打擊樂，
+// 支援 9 首五聲調式配樂、lookahead 精準排程、平滑淡入淡出、輕量山谷空間殘響與即時靜音中止。
 
 const NOTE_SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
@@ -17,8 +18,7 @@ function noteToFreq(note) {
 
 /**
  * 每個音軌採 16 分音符步進 (step = 1/4 拍)，pattern 字串以空白分隔。
- * '.' 表示延音或休止；音名如 'D4'、'Bb3'、'F#5'；和弦可用 '+' 串接如 'D3+A3+F4'。
- * 額外支援 'N:len' 指定拍長（以 step 數計，預設取聲部預設長度）。
+ * '.' 表示延音或休止；音名如 'D4'、'F#5'；和弦可用 '+' 串接如 'D3+A3'；'N:len' 指定拍長。
  */
 function parsePattern(pattern, defaultLen = 2) {
   const tokens = pattern.trim().split(/\s+/);
@@ -36,287 +36,295 @@ function parseDrums(pattern) {
 }
 
 export const TRACK_LIST = [
-  { id: 'title',   title: '隱藏之谷序曲',         subtitle: '標題畫面' },
-  { id: 'village', title: '微風與石井',           subtitle: '中央村莊 (Safe Zone)' },
-  { id: 'meadow',  title: '晨露草原',             subtitle: '新手草原' },
-  { id: 'forest',  title: '妖魔林間',             subtitle: '妖魔森林' },
-  { id: 'mine',    title: '荒礦低語',             subtitle: '礦坑外圍 (Combat Zone)' },
-  { id: 'battle',  title: '刀劍交鳴',             subtitle: '野外戰鬥' },
-  { id: 'boss',    title: '骸骨警衛的怒吼',       subtitle: 'Boss 決戰' },
-  { id: 'victory', title: '守護者凱歌',           subtitle: '通關慶典' },
-  { id: 'death',   title: '倒下的輓歌',           subtitle: '陣亡' },
+  { id: 'title',   title: '雲岫初霞',   subtitle: '標題畫面' },
+  { id: 'village', title: '初霞坊市',   subtitle: '初霞鎮 (護山安全區)' },
+  { id: 'meadow',  title: '靈藥清風',   subtitle: '靈藥外野' },
+  { id: 'forest',  title: '妖霧深林',   subtitle: '妖霧林' },
+  { id: 'mine',    title: '幽冥鬼礦',   subtitle: '幽冥礦墟 (妖獸禁地)' },
+  { id: 'battle',  title: '劍起風雲',   subtitle: '野外戰鬥' },
+  { id: 'boss',    title: '幽冥骨將',   subtitle: '幽冥骨將決戰' },
+  { id: 'victory', title: '內門薦令',   subtitle: '破關慶典' },
+  { id: 'death',   title: '道消身殞',   subtitle: '身殞重傷' },
 ];
 
 const TRACKS = {
-  // 1. 標題畫面：D Dorian 黃昏山谷史詩懷舊序曲（78 BPM，64 steps = 4 小節）
+  // 1. 標題畫面《雲岫初霞》：D 徵調式 (D E G A B) · 76 BPM · 雲海仙山、古鐘破曉、古箏洞簫問道
   title: {
-    bpm: 78,
-    loop: true,
-    steps: 64,
-    gain: 0.72,
-    voices: [
-      {
-        inst: 'pad', vol: 0.22, len: 16,
-        steps: parsePattern(
-          'D3+A3+F4:16 . . . . . . . . . . . . . . . ' +
-          'Bb2+F3+D4:16 . . . . . . . . . . . . . . . ' +
-          'C3+G3+E4:16 . . . . . . . . . . . . . . . ' +
-          'A2+E3+C#4:16 . . . . . . . . . . . . . . .', 16),
-      },
-      {
-        inst: 'harp', vol: 0.24, len: 3,
-        steps: parsePattern(
-          'D3 . A3 . F4 . A4 . D4 . A3 . F4 . E4 . ' +
-          'Bb2 . F3 . D4 . F4 . Bb3 . F3 . D4 . C4 . ' +
-          'C3 . G3 . E4 . G4 . C4 . G3 . E4 . D4 . ' +
-          'A2 . E3 . C#4 . E4 . A4 . G4 . E4 . C#4 .', 3),
-      },
-      {
-        inst: 'flute', vol: 0.22, len: 4,
-        steps: parsePattern(
-          '. . . . A4:6 . . . . . G4:2 . F4:4 . . . ' +
-          'D4:6 . . . . . F4:2 . G4:4 . . . A4:4 . . . ' +
-          'C5:6 . . . . . Bb4:2 . A4:4 . . . G4:4 . . . ' +
-          'E4:8 . . . . . . . A4:6 . . . . . G4:2 .', 4),
-      },
-      {
-        inst: 'bass', vol: 0.26, len: 12,
-        steps: parsePattern(
-          'D2:14 . . . . . . . . . . . . . . . ' +
-          'Bb1:14 . . . . . . . . . . . . . . . ' +
-          'C2:14 . . . . . . . . . . . . . . . ' +
-          'A1:14 . . . . . . . . . . . . . . .', 14),
-      },
-    ],
-  },
-
-  // 2. 中央村莊：G Major 古樸安心小鎮魯特琴與木笛（90 BPM，64 steps）
-  village: {
-    bpm: 90,
-    loop: true,
-    steps: 64,
-    gain: 0.72,
-    voices: [
-      {
-        inst: 'harp', vol: 0.24, len: 3,
-        steps: parsePattern(
-          'G3 . B3 . D4 . G4 . D3 . A3 . D4 . F#4 . ' +
-          'E3 . B3 . E4 . G4 . C3 . G3 . C4 . E4 . ' +
-          'G3 . B3 . D4 . G4 . D3 . A3 . D4 . F#4 . ' +
-          'C3 . G3 . E4 . C4 . D3 . A3 . F#4 . D4 .', 3),
-      },
-      {
-        inst: 'flute', vol: 0.22, len: 4,
-        steps: parsePattern(
-          'B4:4 . . . D5:2 . B4:2 . A4:6 . . . . . G4:2 . ' +
-          'G4:4 . . . B4:2 . A4:2 . G4:6 . . . . . E4:2 . ' +
-          'D4:4 . . . G4:2 . B4:2 . A4:4 . . . F#4:4 . . . ' +
-          'E4:4 . . . G4:2 . A4:2 . A4:6 . . . . . . .', 4),
-      },
-      {
-        inst: 'bass', vol: 0.24, len: 8,
-        steps: parsePattern(
-          'G2:7 . . . . . . . F#2:7 . . . . . . . ' +
-          'E2:7 . . . . . . . C2:7 . . . . . . . ' +
-          'G2:7 . . . . . . . F#2:7 . . . . . . . ' +
-          'C2:7 . . . . . . . D2:7 . . . . . . .', 7),
-      },
-      {
-        inst: 'pad', vol: 0.14, len: 16,
-        steps: parsePattern(
-          'G3+D4:15 . . . . . . . . . . . . . . . ' +
-          'E3+B3:15 . . . . . . . . . . . . . . . ' +
-          'G3+D4:15 . . . . . . . . . . . . . . . ' +
-          'C3+G3:8 . . . . . . . D3+A3:8 . . . . . . .', 15),
-      },
-    ],
-  },
-
-  // 3. 新手草原：A Dorian 輕快冒險原野（104 BPM，64 steps）
-  meadow: {
-    bpm: 104,
-    loop: true,
-    steps: 64,
-    gain: 0.74,
-    voices: [
-      {
-        inst: 'harp', vol: 0.23, len: 2,
-        steps: parsePattern(
-          'A3 . E4 . A4 . E4 . G3 . D4 . G4 . D4 . ' +
-          'F#3 . D4 . F#4 . D4 . E3 . B3 . E4 . B3 . ' +
-          'A3 . E4 . C5 . A4 . G3 . D4 . B4 . G4 . ' +
-          'F3 . C4 . A4 . F4 . E3 . B3 . G#4 . E4 .', 2),
-      },
-      {
-        inst: 'flute', vol: 0.23, len: 3,
-        steps: parsePattern(
-          'A4:4 . . . C5:2 . B4:2 . G4:4 . . . D4:4 . . . ' +
-          'F#4:4 . . . A4:2 . G4:2 . E4:6 . . . . . . . ' +
-          'A4:4 . . . C5:2 . D5:2 . B4:4 . . . G4:4 . . . ' +
-          'A4:4 . . . F4:2 . A4:2 . E4:6 . . . . . . .', 3),
-      },
-      {
-        inst: 'bass', vol: 0.25, len: 6,
-        steps: parsePattern(
-          'A2:6 . . . . . E2:2 . G2:6 . . . . . D2:2 . ' +
-          'F#2:6 . . . . . D2:2 . E2:6 . . . . . B1:2 . ' +
-          'A2:6 . . . . . E2:2 . G2:6 . . . . . D2:2 . ' +
-          'F2:6 . . . . . C2:2 . E2:6 . . . . . E2:2 .', 6),
-      },
-      {
-        inst: 'drum', vol: 0.16,
-        drums: parseDrums(
-          'T . . . H . T . T . . . H . . . ' +
-          'T . . . H . T . T . H . T . H . ' +
-          'T . . . H . T . T . . . H . . . ' +
-          'T . . . H . T . T . T . H . . .'),
-      },
-    ],
-  },
-
-  // 4. 妖魔森林：E Aeolian / Phrygian 幽暗神秘部落林間（98 BPM，64 steps）
-  forest: {
-    bpm: 98,
-    loop: true,
-    steps: 64,
-    gain: 0.74,
-    voices: [
-      {
-        inst: 'pad', vol: 0.2, len: 16,
-        steps: parsePattern(
-          'E2+B2+G3:15 . . . . . . . . . . . . . . . ' +
-          'C2+G2+E3:15 . . . . . . . . . . . . . . . ' +
-          'D2+A2+F3:15 . . . . . . . . . . . . . . . ' +
-          'B1+F#2+D#3:15 . . . . . . . . . . . . . . .', 15),
-      },
-      {
-        inst: 'harp', vol: 0.22, len: 2,
-        steps: parsePattern(
-          'E3 . B3 . G3 . F3 . E3 . B3 . G3 . . . ' +
-          'C3 . G3 . E3 . D3 . C3 . G3 . E3 . . . ' +
-          'D3 . A3 . F3 . E3 . D3 . A3 . F3 . . . ' +
-          'B2 . F#3 . D#3 . . . B2 . F#3 . B3 . A3 .', 2),
-      },
-      {
-        inst: 'flute', vol: 0.19, len: 4,
-        steps: parsePattern(
-          '. . . . B4:4 . . . G4:2 . F4:2 . E4:4 . . . ' +
-          '. . . . E4:4 . . . G4:2 . A4:2 . G4:4 . . . ' +
-          '. . . . A4:4 . . . F4:2 . E4:2 . D4:4 . . . ' +
-          'F#4:6 . . . . . G4:2 . F#4:6 . . . . . . .', 4),
-      },
-      {
-        inst: 'drum', vol: 0.22,
-        drums: parseDrums(
-          'K . . T . . K . . . T . H . . . ' +
-          'K . . T . . K . T . . T . H . . ' +
-          'K . . T . . K . . . T . H . . . ' +
-          'K . T . K . T . K . T T H . . .'),
-      },
-    ],
-  },
-
-  // 5. 礦坑外圍：C# Minor / Phrygian 陰森荒蕪與亡靈低語（78 BPM，64 steps）
-  mine: {
-    bpm: 78,
+    bpm: 76,
     loop: true,
     steps: 64,
     gain: 0.76,
     voices: [
       {
-        inst: 'pad', vol: 0.24, len: 16,
+        inst: 'yunpad', vol: 0.22, len: 16,
         steps: parsePattern(
-          'C#2+G#2+E3:16 . . . . . . . . . . . . . . . ' +
-          'D2+A2+F#3:16 . . . . . . . . . . . . . . . ' +
-          'A1+E2+C#3:16 . . . . . . . . . . . . . . . ' +
-          'G#1+D#2+C3:16 . . . . . . . . . . . . . . .', 16),
+          'D3+A3:16 . . . . . . . . . . . . . . . ' +
+          'B2+G3:16 . . . . . . . . . . . . . . . ' +
+          'G2+D3:16 . . . . . . . . . . . . . . . ' +
+          'A2+E3:16 . . . . . . . . . . . . . . .', 16),
       },
       {
-        inst: 'organ', vol: 0.16, len: 8,
+        inst: 'guzheng', vol: 0.25, len: 3,
         steps: parsePattern(
-          'C#3+G#3:8 . . . . . . . . . . . E3:4 . . . ' +
-          'D3+A3:8 . . . . . . . . . . . C#3:4 . . . ' +
-          'A2+E3:8 . . . . . . . . . . . B2:4 . . . ' +
-          'G#2+D#3:12 . . . . . . . . . . . . . . .', 8),
+          'D4 . E4 . A4 . B4 . D5 . B4 . A4 . G4 . ' +
+          'B3 . D4 . G4 . A4 . B4 . A4 . G4 . E4 . ' +
+          'G3 . B3 . D4 . E4 . G4 . E4 . D4 . B3 . ' +
+          'A3 . D4 . E4 . A4 . B4 . A4 . E4 . D4 .', 3),
       },
       {
-        inst: 'harp', vol: 0.19, len: 4,
+        inst: 'xiao', vol: 0.24, len: 4,
         steps: parsePattern(
-          '. . G#4:4 . . . E4:4 . . . D4:4 . . . C#4:4 . ' +
-          '. . A4:4 . . . F#4:4 . . . D4:4 . . . . . ' +
-          '. . E4:4 . . . C#4:4 . . . B3:4 . . . A3:4 . ' +
-          '. . D#4:4 . . . C4:4 . . . G#3:6 . . . . .', 4),
+          '. . . . A4:6 . . . . . B4:2 . D5:4 . . . ' +
+          'B4:6 . . . . . A4:2 . G4:4 . . . E4:4 . . . ' +
+          'D4:6 . . . . . E4:2 . G4:4 . . . A4:4 . . . ' +
+          'E4:8 . . . . . . . A4:6 . . . . . G4:2 .', 4),
       },
       {
-        inst: 'drum', vol: 0.18,
+        inst: 'guqin', vol: 0.28, len: 12,
+        steps: parsePattern(
+          'D2:14 . . . . . . . . . . . . . . . ' +
+          'B1:14 . . . . . . . . . . . . . . . ' +
+          'G1:14 . . . . . . . . . . . . . . . ' +
+          'A1:14 . . . . . . . . . . . . . . .', 14),
+      },
+      {
+        inst: 'drum', vol: 0.2,
         drums: parseDrums(
-          'B . . . . . . . K . . . . . . . ' +
-          '. . . . . . . . K . . . . . . . ' +
-          'B . . . . . . . K . . . . . . . ' +
-          '. . . . . . . . K . . . K . . .'),
+          'B . . . . . . . . . . . . . . . ' +
+          '. . . . . . . . . . . . . . . . ' +
+          'B . . . . . . . . . . . . . . . ' +
+          '. . . . . . . . . . . . W . . .'),
       },
     ],
   },
 
-  // 6. 野外戰鬥：D Minor 疾走緊湊熱血 ARPG 戰鬥曲（138 BPM，64 steps）
-  battle: {
-    bpm: 138,
+  // 2. 初霞鎮《初霞坊市》：G 宮調式 (G A B D E) · 88 BPM · 宗門山腳安寧晨景、古琴流水與竹笛
+  village: {
+    bpm: 88,
+    loop: true,
+    steps: 64,
+    gain: 0.74,
+    voices: [
+      {
+        inst: 'guzheng', vol: 0.24, len: 3,
+        steps: parsePattern(
+          'G3 . B3 . D4 . G4 . D3 . A3 . D4 . E4 . ' +
+          'E3 . G3 . B3 . E4 . G3 . B3 . D4 . G4 . ' +
+          'A3 . D4 . E4 . A4 . G3 . B3 . D4 . E4 . ' +
+          'D3 . A3 . E4 . D4 . G3 . B3 . D4 . B3 .', 3),
+      },
+      {
+        inst: 'dizi', vol: 0.22, len: 4,
+        steps: parsePattern(
+          'D5:4 . . . E5:2 . D5:2 . B4:4 . . . A4:4 . . . ' +
+          'G4:4 . . . A4:2 . B4:2 . D5:6 . . . . . E5:2 . ' +
+          'E5:4 . . . G5:2 . E5:2 . D5:4 . . . B4:4 . . . ' +
+          'A4:4 . . . B4:2 . A4:2 . G4:6 . . . . . . .', 4),
+      },
+      {
+        inst: 'guqin', vol: 0.27, len: 8,
+        steps: parsePattern(
+          'G2:7 . . . . . . . D2:7 . . . . . . . ' +
+          'E2:7 . . . . . . . G2:7 . . . . . . . ' +
+          'A2:7 . . . . . . . E2:7 . . . . . . . ' +
+          'D2:7 . . . . . . . G2:7 . . . . . . .', 7),
+      },
+      {
+        inst: 'drum', vol: 0.14,
+        drums: parseDrums(
+          'B . . . W . . . . . W . . . . . ' +
+          '. . . . W . . . . . . . W . . . ' +
+          '. . . . W . . . . . W . . . . . ' +
+          '. . . . W . . . B . . . . . . .'),
+      },
+    ],
+  },
+
+  // 3. 靈藥外野《靈藥清風》：D 徵調式 (D E G A B) · 104 BPM · 輕快採藥練劍、琵琶竹笛與梆子
+  meadow: {
+    bpm: 104,
+    loop: true,
+    steps: 64,
+    gain: 0.76,
+    voices: [
+      {
+        inst: 'pipa', vol: 0.22, len: 2,
+        steps: parsePattern(
+          'D4 . A4 . B4 . A4 . G4 . D4 . E4 . G4 . ' +
+          'A4 . B4 . D5 . B4 . A4 . G4 . E4 . D4 . ' +
+          'G4 . B4 . D5 . B4 . E4 . G4 . B4 . G4 . ' +
+          'A4 . E4 . G4 . A4 . D4 . A4 . E4 . D4 .', 2),
+      },
+      {
+        inst: 'dizi', vol: 0.23, len: 3,
+        steps: parsePattern(
+          'D5:4 . . . E5:2 . D5:2 . B4:4 . . . A4:4 . . . ' +
+          'G4:2 . A4:2 . B4:4 . . . A4:6 . . . . . . . ' +
+          'B4:4 . . . D5:2 . E5:2 . D5:4 . . . B4:4 . . . ' +
+          'A4:2 . G4:2 . E4:4 . . . D4:6 . . . . . . .', 3),
+      },
+      {
+        inst: 'guqin', vol: 0.26, len: 6,
+        steps: parsePattern(
+          'D2:6 . . . . . A2:2 . G2:6 . . . . . D2:2 . ' +
+          'A2:6 . . . . . E2:2 . D2:6 . . . . . A2:2 . ' +
+          'G2:6 . . . . . D2:2 . E2:6 . . . . . B2:2 . ' +
+          'A2:6 . . . . . E2:2 . D2:6 . . . . . A2:2 .', 6),
+      },
+      {
+        inst: 'drum', vol: 0.18,
+        drums: parseDrums(
+          'T . . . W . T . T . . . W . . . ' +
+          'T . . . W . T . T . W . T . W . ' +
+          'T . . . W . T . T . . . W . . . ' +
+          'T . . . W . T . T . T . W . . .'),
+      },
+    ],
+  },
+
+  // 4. 妖霧林《妖霧深林》：E 羽調式 (E G A B D) 夾妖異半音 · 96 BPM · 迷霧山林、洞簫古箏與排鼓
+  forest: {
+    bpm: 96,
+    loop: true,
+    steps: 64,
+    gain: 0.76,
+    voices: [
+      {
+        inst: 'yunpad', vol: 0.2, len: 16,
+        steps: parsePattern(
+          'E2+B2:15 . . . . . . . . . . . . . . . ' +
+          'C2+G2:15 . . . . . . . . . . . . . . . ' +
+          'D2+A2:15 . . . . . . . . . . . . . . . ' +
+          'B1+F#2:15 . . . . . . . . . . . . . . .', 15),
+      },
+      {
+        inst: 'guzheng', vol: 0.23, len: 2,
+        steps: parsePattern(
+          'E3 . B3 . G3 . F3 . E3 . B3 . D4 . . . ' +
+          'C3 . G3 . E3 . D3 . C3 . G3 . B3 . . . ' +
+          'D3 . A3 . G3 . E3 . D3 . A3 . B3 . . . ' +
+          'B2 . F#3 . E3 . . . B2 . F#3 . A3 . G3 .', 2),
+      },
+      {
+        inst: 'xiao', vol: 0.23, len: 4,
+        steps: parsePattern(
+          '. . . . B4:4 . . . A4:2 . G4:2 . E4:4 . . . ' +
+          '. . . . G4:4 . . . A4:2 . B4:2 . G4:4 . . . ' +
+          '. . . . A4:4 . . . G4:2 . E4:2 . D4:4 . . . ' +
+          'F#4:6 . . . . . G4:2 . E4:6 . . . . . . .', 4),
+      },
+      {
+        inst: 'drum', vol: 0.22,
+        drums: parseDrums(
+          'K . . W . . T . . . W . T . . . ' +
+          'K . . W . . T . W . . T . W . . ' +
+          'K . . W . . T . . . W . T . . . ' +
+          'K . T . K . W . T . T W C . . .'),
+      },
+    ],
+  },
+
+  // 5. 幽冥礦墟《幽冥鬼礦》：A 羽調式＋鬼氣變音 · 74 BPM · 廢棄靈礦、如泣如訴二胡、青銅古鐘與稀疏古箏
+  mine: {
+    bpm: 74,
     loop: true,
     steps: 64,
     gain: 0.78,
     voices: [
       {
-        inst: 'bass', vol: 0.3, len: 2,
+        inst: 'yunpad', vol: 0.22, len: 16,
         steps: parsePattern(
-          'D2 . D2 . D2 . A2 . D2 . D2 . F2 . E2 . ' +
-          'Bb1 . Bb1 . Bb1 . F2 . Bb1 . Bb1 . C2 . D2 . ' +
-          'C2 . C2 . C2 . G2 . C2 . C2 . E2 . G2 . ' +
-          'A1 . A1 . A1 . E2 . A1 . C#2 . E2 . A2 .', 2),
+          'A1+E2:16 . . . . . . . . . . . . . . . ' +
+          'F1+C2:16 . . . . . . . . . . . . . . . ' +
+          'G1+D2:16 . . . . . . . . . . . . . . . ' +
+          'E1+B1:16 . . . . . . . . . . . . . . .', 16),
       },
       {
-        inst: 'harp', vol: 0.2, len: 2,
+        inst: 'erhu', vol: 0.23, len: 6,
         steps: parsePattern(
-          'D4 F4 A4 F4 D4 F4 A4 D5 D4 F4 A4 F4 E4 G4 A4 G4 ' +
-          'Bb3 D4 F4 D4 Bb3 D4 F4 Bb4 Bb3 D4 F4 D4 C4 E4 G4 E4 ' +
-          'C4 E4 G4 E4 C4 E4 G4 C5 C4 E4 G4 E4 D4 F4 A4 F4 ' +
-          'A3 C#4 E4 C#4 A3 C#4 E4 A4 A3 C#4 E4 G4 F4 E4 C#4 E4', 1),
+          'A4:6 . . . . . G4:2 . E4:6 . . . . . . . ' +
+          'F4:6 . . . . . E4:2 . C4:6 . . . . . . . ' +
+          'D4:6 . . . . . E4:2 . G4:4 . . . E4:4 . . . ' +
+          'D#4:4 . . . E4:8 . . . . . . . . . . .', 6),
       },
       {
-        inst: 'brass', vol: 0.24, len: 3,
+        inst: 'guzheng', vol: 0.19, len: 4,
         steps: parsePattern(
-          'D5:3 . . . A4:2 . C5:2 . D5:4 . . . F5:2 . E5:2 . ' +
-          'D5:3 . . . Bb4:2 . C5:2 . D5:6 . . . . . C5:2 . ' +
-          'C5:3 . . . G4:2 . A4:2 . C5:4 . . . E5:2 . D5:2 . ' +
-          'C#5:6 . . . . . A4:2 . E5:6 . . . . . . .', 3),
+          '. . E5:4 . . . C5:4 . . . A4:4 . . . . . ' +
+          '. . F5:4 . . . E5:4 . . . C5:4 . . . . . ' +
+          '. . D5:4 . . . B4:4 . . . G4:4 . . . . . ' +
+          '. . B4:4 . . . G#4:4 . . . E4:6 . . . . .', 4),
       },
       {
-        inst: 'drum', vol: 0.28,
+        inst: 'drum', vol: 0.2,
         drums: parseDrums(
-          'K . H . T . H . K . K . T . H . ' +
-          'K . H . T . H . K . H . T . T . ' +
-          'K . H . T . H . K . K . T . H . ' +
-          'K . T . K . T . K T K T T . H .'),
+          'B . . . . . . . K . . . . . . . ' +
+          '. . . . . . W . K . . . . . . . ' +
+          'B . . . . . . . K . . . . . . . ' +
+          '. . . . . . W . K . . . K . . .'),
       },
     ],
   },
 
-  // 7. Boss 決戰：E Harmonic Minor / Phrygian 哥德管風琴＋定音鼓史詩決戰（150 BPM，64 steps）
+  // 6. 野外戰鬥《劍起風雲》：D 羽調式 (D F G A C) · 138 BPM · 十面埋伏急琵琶、大堂鼓武場、凌厲竹笛與二胡
+  battle: {
+    bpm: 138,
+    loop: true,
+    steps: 64,
+    gain: 0.82,
+    voices: [
+      {
+        inst: 'guqin', vol: 0.3, len: 2,
+        steps: parsePattern(
+          'D2 . D2 . D2 . A2 . D2 . D2 . F2 . G2 . ' +
+          'C2 . C2 . C2 . G2 . C2 . C2 . D2 . F2 . ' +
+          'G2 . G2 . G2 . D2 . F2 . F2 . C2 . F2 . ' +
+          'A1 . A1 . A1 . E2 . A1 . C2 . D2 . A2 .', 2),
+      },
+      {
+        inst: 'pipa', vol: 0.25, len: 1,
+        steps: parsePattern(
+          'D4 F4 A4 F4 D4 F4 A4 C5 D4 F4 A4 F4 G4 A4 C5 A4 ' +
+          'C4 F4 G4 F4 C4 E4 G4 C5 C4 E4 G4 E4 D4 F4 G4 F4 ' +
+          'G3 C4 D4 C4 G3 D4 F4 D4 F3 A3 C4 A3 F3 C4 D4 C4 ' +
+          'A3 C4 E4 C4 A3 E4 G4 E4 A3 C4 E4 G4 A4 G4 E4 C4', 1),
+      },
+      {
+        inst: 'dizi', vol: 0.24, len: 3,
+        steps: parsePattern(
+          'D5:3 . . . A4:2 . C5:2 . D5:4 . . . F5:2 . G5:2 . ' +
+          'F5:3 . . . D5:2 . C5:2 . G4:6 . . . . . A4:2 . ' +
+          'C5:3 . . . G4:2 . A4:2 . C5:4 . . . D5:2 . C5:2 . ' +
+          'A4:6 . . . . . C5:2 . D5:6 . . . . . . .', 3),
+      },
+      {
+        inst: 'drum', vol: 0.3,
+        drums: parseDrums(
+          'K . W . T . W . K . K . T . C . ' +
+          'K . W . T . W . K . W . T . T . ' +
+          'K . W . T . W . K . K . T . C . ' +
+          'K . T . K . T . K T K T C . W .'),
+      },
+    ],
+  },
+
+  // 7. Boss 決戰《幽冥骨將》：E 羽調式＋戲劇半音 · 150 BPM · 狂急琵琶輪指、哀厲二胡、戰號嗩吶與大堂鼓銅鑼
   boss: {
     bpm: 150,
     loop: true,
     steps: 64,
-    gain: 0.84,
+    gain: 0.86,
     voices: [
       {
-        inst: 'organ', vol: 0.26, len: 4,
+        inst: 'pipa', vol: 0.26, len: 1,
         steps: parsePattern(
-          'E3+B3+G4:6 . . . . . E3+B3:2 . F3+C4+A4:6 . . . . . F3+C4:2 . ' +
-          'E3+B3+G4:6 . . . . . D3+A3:2 . B2+F#3+D#4:8 . . . . . . . ' +
-          'C3+G3+E4:6 . . . . . C3+G3:2 . A2+E3+C4:6 . . . . . A2+E3:2 . ' +
-          'B2+F#3+D#4:6 . . . . . C3+G3:2 . B2+F#3+D#4:8 . . . . . . .', 6),
+          'E4 B4 E5 B4 E4 B4 G5 E5 F4 C5 F5 C5 F4 C5 A5 F5 ' +
+          'E4 B4 E5 B4 D4 A4 D5 A4 B3 F#4 B4 D#5 B4 F#4 B3 F#4 ' +
+          'C4 G4 C5 G4 C4 G4 E5 C5 A3 E4 A4 E4 A3 E4 C5 A4 ' +
+          'B3 F#4 B4 F#4 C4 G4 C5 G4 B3 F#4 B4 D#5 F#5 D#5 B4 F#4', 1),
       },
       {
-        inst: 'bass', vol: 0.34, len: 2,
+        inst: 'guqin', vol: 0.34, len: 2,
         steps: parsePattern(
           'E2 E2 B1 E2 E2 G2 F2 E2 F2 F2 C2 F2 F2 A2 G2 F2 ' +
           'E2 E2 B1 E2 D2 D2 A1 D2 B1 B1 F#1 B1 B1 D#2 F#2 B2 ' +
@@ -324,90 +332,104 @@ const TRACKS = {
           'B1 B1 F#1 B1 C2 C2 G1 C2 B1 B1 D#2 F#2 B2 F#2 D#2 B1', 1),
       },
       {
-        inst: 'brass', vol: 0.26, len: 3,
+        inst: 'suona', vol: 0.22, len: 3,
         steps: parsePattern(
-          'E5:4 . . . G5:2 . F5:2 . E5:4 . . . C5:4 . . . ' +
-          'B4:3 . . E5:2 . D#5:3 . . F#5:6 . . . . . . . ' +
-          'G5:4 . . . E5:2 . C5:2 . A4:4 . . . C5:2 . B4:2 . ' +
-          'B4:4 . . . D#5:2 . F#5:2 . B5:6 . . . . . . .', 3),
+          'E5:4 . . . G5:2 . F5:2 . E5:4 . . . B4:4 . . . ' +
+          'D5:3 . . . E5:2 . D#5:3 . B4:6 . . . . . . . ' +
+          'G5:4 . . . E5:2 . D5:2 . A4:4 . . . C5:2 . B4:2 . ' +
+          'B4:4 . . . D#5:2 . F#5:2 . E5:6 . . . . . . .', 3),
+      },
+      {
+        inst: 'erhu', vol: 0.2, len: 8,
+        steps: parsePattern(
+          'E4:8 . . . . . . . F4:8 . . . . . . . ' +
+          'E4:4 . . . D4:4 . . . B3:8 . . . . . . . ' +
+          'C4:8 . . . . . . . A3:8 . . . . . . . ' +
+          'B3:4 . . . C4:4 . . . B3:8 . . . . . . .', 8),
       },
       {
         inst: 'drum', vol: 0.32,
         drums: parseDrums(
-          'K K H . T . K . K K H . T . T H ' +
-          'K K H . T . K . K T K T B . H . ' +
-          'K K H . T . K . K K H . T . T H ' +
-          'K T K T K T K T B . T T K K T .'),
+          'K K W . T . K . K K C . T . T W ' +
+          'K K W . T . K . K T K T B . C . ' +
+          'K K W . T . K . K K C . T . T W ' +
+          'K T K T K T K T B . C . K K T .'),
       },
     ],
   },
 
-  // 8. 通關慶典：D Major 輝煌凱歌（110 BPM，64 steps）
+  // 8. 破關慶典《內門薦令》：D 宮調式 (D E F# A B) · 112 BPM · 凱旋禮樂、華麗古箏滿弦琶音、竹笛與編鐘
   victory: {
-    bpm: 110,
+    bpm: 112,
     loop: true,
     steps: 64,
-    gain: 0.78,
+    gain: 0.8,
     voices: [
       {
-        inst: 'brass', vol: 0.25, len: 4,
+        inst: 'dizi', vol: 0.26, len: 4,
         steps: parsePattern(
-          'D5:4 . . . F#5:2 . A5:2 . A5:6 . . . . . G5:2 . ' +
-          'F#5:4 . . . G5:2 . A5:2 . B5:6 . . . . . . . ' +
-          'A5:4 . . . F#5:2 . D5:2 . G5:4 . . . E5:4 . . . ' +
-          'F#5:4 . . . E5:2 . D5:2 . D5:8 . . . . . . .', 4),
+          'D5:4 . . . F#5:2 . A5:2 . A5:6 . . . . . B5:2 . ' +
+          'A5:4 . . . F#5:2 . E5:2 . D5:6 . . . . . . . ' +
+          'B5:4 . . . A5:2 . F#5:2 . E5:4 . . . F#5:4 . . . ' +
+          'A5:4 . . . F#5:2 . E5:2 . D5:8 . . . . . . .', 4),
       },
       {
-        inst: 'harp', vol: 0.22, len: 2,
+        inst: 'guzheng', vol: 0.25, len: 2,
         steps: parsePattern(
-          'D4 F#4 A4 D5 A4 F#4 D4 F#4 A3 E4 A4 C#5 A4 E4 A3 E4 ' +
-          'B3 D4 F#4 B4 F#4 D4 B3 D4 G3 B3 D4 G4 D4 B3 G3 B3 ' +
-          'D4 F#4 A4 D5 A4 F#4 D4 F#4 G3 B3 D4 G4 A3 C#4 E4 A4 ' +
-          'D4 F#4 A4 D5 F#5 D5 A4 F#4 D4 A4 D5 F#5 D5 A4 F#4 D4', 2),
+          'D4 E4 F#4 A4 B4 D5 B4 A4 F#4 A4 D5 E5 F#5 E5 D5 A4 ' +
+          'B3 D4 E4 F#4 A4 B4 A4 F#4 D4 E4 F#4 A4 F#4 E4 D4 A3 ' +
+          'G3 B3 D4 E4 G4 B4 A4 G4 A3 D4 E4 F#4 A4 E4 F#4 A4 ' +
+          'D4 F#4 A4 B4 D5 E5 F#5 D5 A4 F#4 E4 D4 D5 A4 F#4 D4', 2),
       },
       {
-        inst: 'bass', vol: 0.26, len: 8,
+        inst: 'guqin', vol: 0.27, len: 8,
         steps: parsePattern(
           'D2:8 . . . . . . . A1:8 . . . . . . . ' +
-          'B1:8 . . . . . . . G1:8 . . . . . . . ' +
-          'D2:8 . . . . . . . G1:4 . . . A1:4 . . . ' +
+          'B1:8 . . . . . . . D2:8 . . . . . . . ' +
+          'G1:8 . . . . . . . A1:8 . . . . . . . ' +
           'D2:8 . . . . . . . D2:8 . . . . . . .', 8),
       },
       {
-        inst: 'drum', vol: 0.22,
+        inst: 'drum', vol: 0.24,
         drums: parseDrums(
-          'K . . . T . . . K . K . T . . . ' +
-          'K . . . T . . . K . T T B . . . ' +
-          'K . . . T . . . K . . . T . . . ' +
-          'K . T . K . T . B . . . . . . .'),
+          'B . . . T . W . K . K . T . . . ' +
+          'K . . . T . W . K . T T B . C . ' +
+          'K . . . T . W . K . . . T . . . ' +
+          'K . T . K . T . B . C . . . . .'),
       },
     ],
   },
 
-  // 9. 陣亡輓歌：A Minor 緩慢哥德終止式（64 BPM，32 steps，不循環）
+  // 9. 身殞重傷《道消身殞》：A 羽調式 (A C D E G) · 62 BPM · 單次演奏：古鐘落下，二胡洞簫哀嘆
   death: {
-    bpm: 64,
+    bpm: 62,
     loop: false,
     steps: 32,
-    gain: 0.72,
+    gain: 0.76,
     voices: [
       {
-        inst: 'organ', vol: 0.24, len: 8,
+        inst: 'erhu', vol: 0.24, len: 6,
         steps: parsePattern(
-          'A2+E3+C4:8 . . . . . . . G2+D3+B3:8 . . . . . . . ' +
-          'F2+C3+A3:8 . . . . . . . E2+B2+E3:12 . . . . . . .', 8),
+          'E4:6 . . . . . D4:2 . C4:6 . . . . . A3:2 . ' +
+          'C4:4 . . . A3:4 . . . E3:8 . . . . . . .', 6),
       },
       {
-        inst: 'pad', vol: 0.24, len: 16,
+        inst: 'xiao', vol: 0.22, len: 8,
         steps: parsePattern(
-          'A2+E3:15 . . . . . . . . . . . . . . . ' +
-          'F2+C3:8 . . . . . . . E2+B2:12 . . . . . . .', 12),
+          'A4:8 . . . . . . . G4:8 . . . . . . . ' +
+          'E4:8 . . . . . . . A3:8 . . . . . . .', 8),
       },
       {
-        inst: 'harp', vol: 0.18, len: 4,
+        inst: 'guqin', vol: 0.26, len: 8,
         steps: parsePattern(
-          'E4:4 . . . C4:4 . . . B3:4 . . . G3:4 . . . ' +
-          'A3:4 . . . F3:4 . . . E3:8 . . . . . . .', 4),
+          'A2:8 . . . . . . . G2:8 . . . . . . . ' +
+          'E2:8 . . . . . . . A1:8 . . . . . . .', 8),
+      },
+      {
+        inst: 'drum', vol: 0.24,
+        drums: parseDrums(
+          'B . . . . . . . . . . . . . . . ' +
+          'B . . . . . . . . . . . . . . .'),
       },
     ],
   },
@@ -470,25 +492,25 @@ export class MusicSynth {
     this.#musicGain.gain.value = this.shouldPlay() ? this.volume : 0;
     this.#musicGain.connect(destination);
 
-    // 輕量雙延遲中古山谷空間殘響匯流排
+    // 輕量雙延遲仙山雲海空間殘響匯流排
     this.#dryGain = audioCtx.createGain();
-    this.#dryGain.gain.value = 0.85;
+    this.#dryGain.gain.value = 0.84;
     this.#dryGain.connect(this.#musicGain);
 
     this.#reverbIn = audioCtx.createGain();
-    this.#reverbIn.gain.value = 0.24;
+    this.#reverbIn.gain.value = 0.27;
 
     const d1 = audioCtx.createDelay(0.6);
     const d2 = audioCtx.createDelay(0.6);
-    d1.delayTime.value = 0.215;
-    d2.delayTime.value = 0.335;
+    d1.delayTime.value = 0.23;
+    d2.delayTime.value = 0.36;
 
     const lp1 = audioCtx.createBiquadFilter();
     lp1.type = 'lowpass';
-    lp1.frequency.value = 1500;
+    lp1.frequency.value = 1650;
     const lp2 = audioCtx.createBiquadFilter();
     lp2.type = 'lowpass';
-    lp2.frequency.value = 1250;
+    lp2.frequency.value = 1350;
 
     const fb1 = audioCtx.createGain();
     const fb2 = audioCtx.createGain();
@@ -579,7 +601,6 @@ export class MusicSynth {
     if (!zoneId) return;
     this.zoneId = zoneId;
     if (zoneId === 'village') {
-      // 進入安全區立即淡出戰鬥緊張感
       this.battleUntil = 0;
       this.bossUntil = 0;
     }
@@ -595,7 +616,7 @@ export class MusicSynth {
     this.syncTrack(true);
   }
 
-  triggerVictory(durationSec = 22) {
+  triggerVictory(durationSec = 24) {
     this.victoryUntil = performance.now() + durationSec * 1000;
     this.battleUntil = 0;
     this.bossUntil = 0;
@@ -694,12 +715,20 @@ export class MusicSynth {
     return node;
   }
 
+  #getNoiseBuffer() {
+    if (!this.#noiseBuffer) {
+      this.#noiseBuffer = this.#ctx.createBuffer(1, Math.floor(this.#ctx.sampleRate * 0.25), this.#ctx.sampleRate);
+      const data = this.#noiseBuffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    return this.#noiseBuffer;
+  }
+
   #tick() {
     if (!this.shouldPlay() || !this.#ctx || this.#ctx.state !== 'running') {
       if (!this.shouldPlay()) this.stopAll();
       return;
     }
-    // 定期檢查 battle/boss/victory 計時是否到期，自動平順退回區域音樂
     const desired = this.resolveDesiredTrack();
     if (this.#active?.id !== desired) this.syncTrack();
 
@@ -748,7 +777,215 @@ export class MusicSynth {
     const ctx = this.#ctx;
     const env = ctx.createGain();
 
-    if (inst === 'harp') {
+    // 古箏：亮澤撥弦 + 泛音 + 細微弦張力滑音
+    if (inst === 'guzheng') {
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const osc3 = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      const g3 = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      osc1.type = 'triangle';
+      osc2.type = 'sine';
+      osc3.type = 'sine';
+      osc1.frequency.setValueAtTime(freq * 1.012, time);
+      osc1.frequency.exponentialRampToValueAtTime(freq, time + 0.022);
+      osc2.frequency.setValueAtTime(freq * 2, time);
+      osc3.frequency.setValueAtTime(freq * 3, time);
+      g2.gain.value = 0.28;
+      g3.gain.value = 0.09;
+
+      filter.type = 'lowpass';
+      filter.Q.value = 1.4;
+      filter.frequency.setValueAtTime(Math.min(4400, freq * 6.5), time);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(520, freq * 1.5), time + Math.max(0.24, dur * 1.2));
+
+      const tail = Math.max(0.38, dur * 1.45);
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(vol, time + 0.004);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + tail);
+
+      osc1.connect(filter);
+      osc2.connect(g2).connect(filter);
+      osc3.connect(g3).connect(filter);
+      filter.connect(env).connect(dest);
+      this.#trackNode(osc1);
+      this.#trackNode(osc2);
+      this.#trackNode(osc3);
+      osc1.start(time); osc2.start(time); osc3.start(time);
+      osc1.stop(time + tail + 0.02); osc2.stop(time + tail + 0.02); osc3.stop(time + tail + 0.02);
+      osc1.onended = () => {
+        this.#liveNodes.delete(osc1); this.#liveNodes.delete(osc2); this.#liveNodes.delete(osc3);
+        osc1.disconnect(); osc2.disconnect(); osc3.disconnect(); g2.disconnect(); g3.disconnect(); filter.disconnect(); env.disconnect();
+      };
+      return;
+    }
+
+    // 琵琶：清脆顆粒感、快速撥片衝擊、適合戰鬥輪指與掃弦
+    if (inst === 'pipa') {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq * 1.018, time);
+      osc.frequency.exponentialRampToValueAtTime(freq, time + 0.014);
+
+      filter.type = 'bandpass';
+      filter.Q.value = 1.2;
+      filter.frequency.setValueAtTime(Math.min(3600, freq * 4.2), time);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(600, freq * 1.3), time + 0.14);
+
+      const tail = Math.max(0.14, Math.min(0.32, dur * 1.1));
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(vol * 1.15, time + 0.003);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + tail);
+
+      osc.connect(filter).connect(env).connect(dest);
+      this.#trackNode(osc);
+      osc.start(time);
+      osc.stop(time + tail + 0.02);
+      osc.onended = () => { this.#liveNodes.delete(osc); osc.disconnect(); filter.disconnect(); env.disconnect(); };
+      return;
+    }
+
+    // 竹笛：清亮悠揚、笛膜泛音 + 細微滑音與抖音
+    if (inst === 'dizi') {
+      const osc = ctx.createOscillator();
+      const over = ctx.createOscillator();
+      const overG = ctx.createGain();
+      const lfo = ctx.createOscillator();
+      const lfoG = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+
+      osc.type = 'sine';
+      over.type = 'triangle';
+      osc.frequency.setValueAtTime(freq * 0.985, time);
+      osc.frequency.exponentialRampToValueAtTime(freq, time + 0.035);
+      over.frequency.setValueAtTime(freq * 2, time);
+      overG.gain.value = 0.15;
+
+      lfo.type = 'sine';
+      lfo.frequency.value = 5.6;
+      lfoG.gain.setValueAtTime(0.001, time);
+      lfoG.gain.linearRampToValueAtTime(freq * 0.0085, time + Math.min(0.18, dur * 0.45));
+      lfo.connect(lfoG).connect(osc.frequency);
+
+      filter.type = 'lowpass';
+      filter.frequency.value = 3200;
+
+      const att = Math.min(0.045, dur * 0.22);
+      const stop = time + dur + 0.07;
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(vol, time + att);
+      env.gain.setValueAtTime(vol * 0.88, time + dur * 0.82);
+      env.gain.exponentialRampToValueAtTime(0.0001, stop);
+
+      osc.connect(filter);
+      over.connect(overG).connect(filter);
+      filter.connect(env).connect(dest);
+      this.#trackNode(osc); this.#trackNode(over); this.#trackNode(lfo);
+      osc.start(time); over.start(time); lfo.start(time);
+      osc.stop(stop + 0.02); over.stop(stop + 0.02); lfo.stop(stop + 0.02);
+      osc.onended = () => {
+        this.#liveNodes.delete(osc); this.#liveNodes.delete(over); this.#liveNodes.delete(lfo);
+        osc.disconnect(); over.disconnect(); overG.disconnect(); lfo.disconnect(); lfoG.disconnect(); filter.disconnect(); env.disconnect();
+      };
+      return;
+    }
+
+    // 洞簫：溫潤低沉、空靈氣韻
+    if (inst === 'xiao') {
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoG = ctx.createGain();
+      const breath = ctx.createBufferSource();
+      const bFilt = ctx.createBiquadFilter();
+      const bGain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * 0.99, time);
+      osc.frequency.exponentialRampToValueAtTime(freq, time + 0.06);
+      lfo.type = 'sine';
+      lfo.frequency.value = 4.3;
+      lfoG.gain.value = freq * 0.006;
+      lfo.connect(lfoG).connect(osc.frequency);
+
+      breath.buffer = this.#getNoiseBuffer();
+      breath.loop = true;
+      bFilt.type = 'bandpass';
+      bFilt.frequency.value = Math.min(1800, freq * 1.8);
+      bFilt.Q.value = 3.2;
+      bGain.gain.value = 0.07;
+
+      filter.type = 'lowpass';
+      filter.frequency.value = 1850;
+
+      const att = Math.min(0.09, dur * 0.3);
+      const stop = time + dur + 0.14;
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(vol, time + att);
+      env.gain.setValueAtTime(vol * 0.84, time + dur * 0.78);
+      env.gain.exponentialRampToValueAtTime(0.0001, stop);
+
+      osc.connect(filter);
+      breath.connect(bFilt).connect(bGain).connect(filter);
+      filter.connect(env).connect(dest);
+      this.#trackNode(osc); this.#trackNode(lfo); this.#trackNode(breath);
+      osc.start(time); lfo.start(time); breath.start(time);
+      osc.stop(stop + 0.02); lfo.stop(stop + 0.02); breath.stop(stop + 0.02);
+      osc.onended = () => {
+        this.#liveNodes.delete(osc); this.#liveNodes.delete(lfo); this.#liveNodes.delete(breath);
+        osc.disconnect(); lfo.disconnect(); lfoG.disconnect(); breath.disconnect(); bFilt.disconnect(); bGain.disconnect(); filter.disconnect(); env.disconnect();
+      };
+      return;
+    }
+
+    // 二胡：弓弦韻味、鼻音共振峰與深情滑音揉弦
+    if (inst === 'erhu') {
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoG = ctx.createGain();
+      const formant = ctx.createBiquadFilter();
+      const lp = ctx.createBiquadFilter();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq * 0.972, time);
+      osc.frequency.exponentialRampToValueAtTime(freq, time + 0.065);
+
+      lfo.type = 'sine';
+      lfo.frequency.value = 5.8;
+      lfoG.gain.setValueAtTime(0.001, time);
+      lfoG.gain.linearRampToValueAtTime(freq * 0.012, time + Math.min(0.24, dur * 0.5));
+      lfo.connect(lfoG).connect(osc.frequency);
+
+      formant.type = 'peaking';
+      formant.frequency.value = 1150;
+      formant.Q.value = 2.4;
+      formant.gain.value = 6;
+
+      lp.type = 'lowpass';
+      lp.frequency.value = 2100;
+
+      const att = Math.min(0.085, dur * 0.25);
+      const stop = time + dur + 0.14;
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(vol * 0.72, time + att);
+      env.gain.setValueAtTime(vol * 0.65, time + dur * 0.85);
+      env.gain.exponentialRampToValueAtTime(0.0001, stop);
+
+      osc.connect(formant).connect(lp).connect(env).connect(dest);
+      this.#trackNode(osc); this.#trackNode(lfo);
+      osc.start(time); lfo.start(time);
+      osc.stop(stop + 0.02); lfo.stop(stop + 0.02);
+      osc.onended = () => {
+        this.#liveNodes.delete(osc); this.#liveNodes.delete(lfo);
+        osc.disconnect(); lfo.disconnect(); lfoG.disconnect(); formant.disconnect(); lp.disconnect(); env.disconnect();
+      };
+      return;
+    }
+
+    // 雲海靈韻 Pad：仙山溫潤空靈背景鋪底
+    if (inst === 'yunpad') {
       const osc1 = ctx.createOscillator();
       const osc2 = ctx.createOscillator();
       const filter = ctx.createBiquadFilter();
@@ -756,202 +993,120 @@ export class MusicSynth {
       osc2.type = 'sine';
       osc1.frequency.setValueAtTime(freq, time);
       osc2.frequency.setValueAtTime(freq * 2, time);
-      const overGain = ctx.createGain();
-      overGain.gain.value = 0.22;
+      osc1.detune.value = -5;
+      osc2.detune.value = 5;
 
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(Math.min(3400, freq * 5), time);
-      filter.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.4), time + Math.max(0.18, dur));
+      filter.frequency.value = 680;
+      filter.Q.value = 0.6;
 
-      const tail = Math.max(0.28, dur * 1.15);
+      const att = Math.min(0.45, dur * 0.35);
+      const stop = time + dur + 0.4;
       env.gain.setValueAtTime(0.0001, time);
-      env.gain.linearRampToValueAtTime(vol, time + 0.006);
-      env.gain.exponentialRampToValueAtTime(0.0001, time + tail);
+      env.gain.linearRampToValueAtTime(vol * 0.72, time + att);
+      env.gain.setValueAtTime(vol * 0.64, time + dur);
+      env.gain.exponentialRampToValueAtTime(0.0001, stop);
 
       osc1.connect(filter);
-      osc2.connect(overGain).connect(filter);
+      osc2.connect(filter);
       filter.connect(env).connect(dest);
-      this.#trackNode(osc1);
-      this.#trackNode(osc2);
-      osc1.start(time);
-      osc2.start(time);
-      osc1.stop(time + tail + 0.02);
-      osc2.stop(time + tail + 0.02);
+      this.#trackNode(osc1); this.#trackNode(osc2);
+      osc1.start(time); osc2.start(time);
+      osc1.stop(stop + 0.02); osc2.stop(stop + 0.02);
       osc1.onended = () => {
         this.#liveNodes.delete(osc1); this.#liveNodes.delete(osc2);
-        osc1.disconnect(); osc2.disconnect(); overGain.disconnect(); filter.disconnect(); env.disconnect();
+        osc1.disconnect(); osc2.disconnect(); filter.disconnect(); env.disconnect();
       };
       return;
     }
 
-    if (inst === 'flute') {
+    // 戰號／嗩吶（控制溫潤不刺耳，用於 Boss 決戰張力）
+    if (inst === 'suona') {
       const osc = ctx.createOscillator();
       const lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
-      const filter = ctx.createBiquadFilter();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, time);
+      const lfoG = ctx.createGain();
+      const peak = ctx.createBiquadFilter();
+      const lp = ctx.createBiquadFilter();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq * 0.98, time);
+      osc.frequency.exponentialRampToValueAtTime(freq, time + 0.03);
       lfo.type = 'sine';
-      lfo.frequency.value = 5.2;
-      lfoGain.gain.value = freq * 0.007;
-      lfo.connect(lfoGain).connect(osc.frequency);
+      lfo.frequency.value = 6.2;
+      lfoG.gain.value = freq * 0.009;
+      lfo.connect(lfoG).connect(osc.frequency);
 
-      filter.type = 'lowpass';
-      filter.frequency.value = 2600;
+      peak.type = 'peaking';
+      peak.frequency.value = 1400;
+      peak.Q.value = 2.0;
+      peak.gain.value = 5;
 
-      const att = Math.min(0.06, dur * 0.25);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(900, time);
+      lp.frequency.linearRampToValueAtTime(2400, time + 0.04);
+      lp.frequency.exponentialRampToValueAtTime(1400, time + Math.max(0.12, dur));
+
       const stop = time + dur + 0.08;
       env.gain.setValueAtTime(0.0001, time);
-      env.gain.linearRampToValueAtTime(vol, time + att);
-      env.gain.setValueAtTime(vol * 0.88, time + dur * 0.8);
-      env.gain.exponentialRampToValueAtTime(0.0001, stop);
-
-      osc.connect(filter).connect(env).connect(dest);
-      this.#trackNode(osc);
-      this.#trackNode(lfo);
-      osc.start(time);
-      lfo.start(time);
-      osc.stop(stop + 0.02);
-      lfo.stop(stop + 0.02);
-      osc.onended = () => {
-        this.#liveNodes.delete(osc); this.#liveNodes.delete(lfo);
-        osc.disconnect(); lfo.disconnect(); lfoGain.disconnect(); filter.disconnect(); env.disconnect();
-      };
-      return;
-    }
-
-    if (inst === 'pad') {
-      const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      osc1.type = 'sawtooth';
-      osc2.type = 'triangle';
-      osc1.frequency.setValueAtTime(freq, time);
-      osc2.frequency.setValueAtTime(freq, time);
-      osc1.detune.value = -6;
-      osc2.detune.value = 6;
-
-      filter.type = 'lowpass';
-      filter.frequency.value = 760;
-      filter.Q.value = 0.7;
-
-      const att = Math.min(0.38, dur * 0.35);
-      const stop = time + dur + 0.35;
-      env.gain.setValueAtTime(0.0001, time);
-      env.gain.linearRampToValueAtTime(vol * 0.65, time + att);
-      env.gain.setValueAtTime(vol * 0.58, time + dur);
-      env.gain.exponentialRampToValueAtTime(0.0001, stop);
-
-      osc1.connect(filter);
-      osc2.connect(filter);
-      filter.connect(env).connect(dest);
-      this.#trackNode(osc1);
-      this.#trackNode(osc2);
-      osc1.start(time);
-      osc2.start(time);
-      osc1.stop(stop + 0.02);
-      osc2.stop(stop + 0.02);
-      osc1.onended = () => {
-        this.#liveNodes.delete(osc1); this.#liveNodes.delete(osc2);
-        osc1.disconnect(); osc2.disconnect(); filter.disconnect(); env.disconnect();
-      };
-      return;
-    }
-
-    if (inst === 'organ') {
-      const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      osc1.type = 'sawtooth';
-      osc2.type = 'triangle';
-      osc1.frequency.setValueAtTime(freq, time);
-      osc2.frequency.setValueAtTime(freq * 2, time);
-
-      filter.type = 'lowpass';
-      filter.frequency.value = 1450;
-
-      const stop = time + dur + 0.14;
-      env.gain.setValueAtTime(0.0001, time);
-      env.gain.linearRampToValueAtTime(vol * 0.68, time + 0.025);
-      env.gain.setValueAtTime(vol * 0.6, time + dur);
-      env.gain.exponentialRampToValueAtTime(0.0001, stop);
-
-      osc1.connect(filter);
-      osc2.connect(filter);
-      filter.connect(env).connect(dest);
-      this.#trackNode(osc1);
-      this.#trackNode(osc2);
-      osc1.start(time);
-      osc2.start(time);
-      osc1.stop(stop + 0.02);
-      osc2.stop(stop + 0.02);
-      osc1.onended = () => {
-        this.#liveNodes.delete(osc1); this.#liveNodes.delete(osc2);
-        osc1.disconnect(); osc2.disconnect(); filter.disconnect(); env.disconnect();
-      };
-      return;
-    }
-
-    if (inst === 'brass') {
-      const osc = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, time);
-
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(480, time);
-      filter.frequency.linearRampToValueAtTime(1950, time + 0.055);
-      filter.frequency.exponentialRampToValueAtTime(880, time + Math.max(0.14, dur));
-      filter.Q.value = 1.1;
-
-      const stop = time + dur + 0.09;
-      env.gain.setValueAtTime(0.0001, time);
-      env.gain.linearRampToValueAtTime(vol * 0.72, time + 0.028);
+      env.gain.linearRampToValueAtTime(vol * 0.68, time + 0.022);
       env.gain.setValueAtTime(vol * 0.58, time + dur * 0.82);
       env.gain.exponentialRampToValueAtTime(0.0001, stop);
 
-      osc.connect(filter).connect(env).connect(dest);
-      this.#trackNode(osc);
-      osc.start(time);
-      osc.stop(stop + 0.02);
-      osc.onended = () => { this.#liveNodes.delete(osc); osc.disconnect(); filter.disconnect(); env.disconnect(); };
+      osc.connect(peak).connect(lp).connect(env).connect(dest);
+      this.#trackNode(osc); this.#trackNode(lfo);
+      osc.start(time); lfo.start(time);
+      osc.stop(stop + 0.02); lfo.stop(stop + 0.02);
+      osc.onended = () => {
+        this.#liveNodes.delete(osc); this.#liveNodes.delete(lfo);
+        osc.disconnect(); lfo.disconnect(); lfoG.disconnect(); peak.disconnect(); lp.disconnect(); env.disconnect();
+      };
       return;
     }
 
-    // Default: bass (bowed cello / contrabass)
+    // 預設：古琴散音低音（沉靜蒼古）
     const osc = ctx.createOscillator();
+    const sub = ctx.createOscillator();
     const filter = ctx.createBiquadFilter();
     osc.type = 'triangle';
+    sub.type = 'sine';
     osc.frequency.setValueAtTime(freq, time);
+    sub.frequency.setValueAtTime(freq, time);
     filter.type = 'lowpass';
-    filter.frequency.value = 420;
+    filter.frequency.setValueAtTime(Math.min(1100, freq * 4), time);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(240, freq * 1.4), time + Math.max(0.3, dur));
 
-    const stop = time + dur + 0.06;
+    const stop = time + Math.max(0.32, dur * 1.15);
     env.gain.setValueAtTime(0.0001, time);
-    env.gain.linearRampToValueAtTime(vol, time + 0.015);
+    env.gain.linearRampToValueAtTime(vol, time + 0.008);
     env.gain.exponentialRampToValueAtTime(0.0001, stop);
 
-    osc.connect(filter).connect(env).connect(dest);
-    this.#trackNode(osc);
-    osc.start(time);
-    osc.stop(stop + 0.02);
-    osc.onended = () => { this.#liveNodes.delete(osc); osc.disconnect(); filter.disconnect(); env.disconnect(); };
+    osc.connect(filter);
+    sub.connect(filter);
+    filter.connect(env).connect(dest);
+    this.#trackNode(osc); this.#trackNode(sub);
+    osc.start(time); sub.start(time);
+    osc.stop(stop + 0.02); sub.stop(stop + 0.02);
+    osc.onended = () => {
+      this.#liveNodes.delete(osc); this.#liveNodes.delete(sub);
+      osc.disconnect(); sub.disconnect(); filter.disconnect(); env.disconnect();
+    };
   }
 
   #playDrum(dest, kind, time, vol) {
     const ctx = this.#ctx;
+
+    // K: 大堂戰鼓, T: 排鼓/小堂鼓
     if (kind === 'K' || kind === 'T') {
-      // K: 定音鼓/重戰鼓, T: 部落中鼓
       const osc = ctx.createOscillator();
       const env = ctx.createGain();
       osc.type = 'sine';
-      const f0 = kind === 'K' ? 128 : 185;
-      const f1 = kind === 'K' ? 46 : 82;
-      const dur = kind === 'K' ? 0.22 : 0.14;
+      const f0 = kind === 'K' ? 118 : 210;
+      const f1 = kind === 'K' ? 46 : 98;
+      const dur = kind === 'K' ? 0.25 : 0.13;
       osc.frequency.setValueAtTime(f0, time);
       osc.frequency.exponentialRampToValueAtTime(f1, time + dur);
       env.gain.setValueAtTime(0.0001, time);
-      env.gain.linearRampToValueAtTime(vol * (kind === 'K' ? 1.1 : 0.78), time + 0.005);
+      env.gain.linearRampToValueAtTime(vol * (kind === 'K' ? 1.15 : 0.78), time + 0.004);
       env.gain.exponentialRampToValueAtTime(0.0001, time + dur);
       osc.connect(env).connect(dest);
       this.#trackNode(osc);
@@ -961,56 +1116,77 @@ export class MusicSynth {
       return;
     }
 
+    // W: 中式木魚／梆子（道觀與武場靈魂點綴）
+    if (kind === 'W') {
+      const osc = ctx.createOscillator();
+      const bp = ctx.createBiquadFilter();
+      const env = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(980, time);
+      osc.frequency.exponentialRampToValueAtTime(760, time + 0.055);
+      bp.type = 'bandpass';
+      bp.frequency.value = 1120;
+      bp.Q.value = 4.5;
+      env.gain.setValueAtTime(0.0001, time);
+      env.gain.linearRampToValueAtTime(vol * 0.9, time + 0.003);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + 0.075);
+      osc.connect(bp).connect(env).connect(dest);
+      this.#trackNode(osc);
+      osc.start(time);
+      osc.stop(time + 0.085);
+      osc.onended = () => { this.#liveNodes.delete(osc); osc.disconnect(); bp.disconnect(); env.disconnect(); };
+      return;
+    }
+
+    // B: 道觀古鐘／青銅編鐘
     if (kind === 'B') {
-      // B: 遠方鐘聲 / 銅鑼低鳴
       const osc = ctx.createOscillator();
       const osc2 = ctx.createOscillator();
+      const osc3 = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      const g3 = ctx.createGain();
       const env = ctx.createGain();
       osc.type = 'sine';
-      osc2.type = 'triangle';
-      osc.frequency.setValueAtTime(220, time);
-      osc2.frequency.setValueAtTime(220 * 2.756, time);
-      const g2 = ctx.createGain();
-      g2.gain.value = 0.28;
+      osc2.type = 'sine';
+      osc3.type = 'triangle';
+      osc.frequency.setValueAtTime(293.66, time); // D4 古鐘基音
+      osc2.frequency.setValueAtTime(293.66 * 2.41, time);
+      osc3.frequency.setValueAtTime(293.66 * 0.5, time);
+      g2.gain.value = 0.24;
+      g3.gain.value = 0.35;
       env.gain.setValueAtTime(0.0001, time);
-      env.gain.linearRampToValueAtTime(vol * 0.65, time + 0.008);
-      env.gain.exponentialRampToValueAtTime(0.0001, time + 1.1);
+      env.gain.linearRampToValueAtTime(vol * 0.72, time + 0.008);
+      env.gain.exponentialRampToValueAtTime(0.0001, time + 1.5);
       osc.connect(env);
       osc2.connect(g2).connect(env);
+      osc3.connect(g3).connect(env);
       env.connect(dest);
-      this.#trackNode(osc);
-      this.#trackNode(osc2);
-      osc.start(time);
-      osc2.start(time);
-      osc.stop(time + 1.15);
-      osc2.stop(time + 1.15);
+      this.#trackNode(osc); this.#trackNode(osc2); this.#trackNode(osc3);
+      osc.start(time); osc2.start(time); osc3.start(time);
+      osc.stop(time + 1.55); osc2.stop(time + 1.55); osc3.stop(time + 1.55);
       osc.onended = () => {
-        this.#liveNodes.delete(osc); this.#liveNodes.delete(osc2);
-        osc.disconnect(); osc2.disconnect(); g2.disconnect(); env.disconnect();
+        this.#liveNodes.delete(osc); this.#liveNodes.delete(osc2); this.#liveNodes.delete(osc3);
+        osc.disconnect(); osc2.disconnect(); osc3.disconnect(); g2.disconnect(); g3.disconnect(); env.disconnect();
       };
       return;
     }
 
-    // H: 柔和沙鈴 / 刷鈸
-    if (!this.#noiseBuffer) {
-      this.#noiseBuffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.15), ctx.sampleRate);
-      const data = this.#noiseBuffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    }
+    // C: 武場銅鈸／小鑼
     const src = ctx.createBufferSource();
-    src.buffer = this.#noiseBuffer;
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 4800;
+    src.buffer = this.#getNoiseBuffer();
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 5400;
+    bp.Q.value = 1.6;
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, time);
-    env.gain.linearRampToValueAtTime(vol * 0.35, time + 0.004);
-    env.gain.exponentialRampToValueAtTime(0.0001, time + 0.055);
-    src.connect(hp).connect(env).connect(dest);
+    env.gain.linearRampToValueAtTime(vol * 0.45, time + 0.004);
+    env.gain.exponentialRampToValueAtTime(0.0001, time + 0.22);
+    src.connect(bp).connect(env).connect(dest);
     this.#trackNode(src);
     src.start(time);
-    src.stop(time + 0.065);
-    src.onended = () => { this.#liveNodes.delete(src); src.disconnect(); hp.disconnect(); env.disconnect(); };
+    src.stop(time + 0.24);
+    src.onended = () => { this.#liveNodes.delete(src); src.disconnect(); bp.disconnect(); env.disconnect(); };
   }
 
   dispose() {

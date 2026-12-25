@@ -1,22 +1,36 @@
 import { ITEMS } from './items.js';
 
 const blacksmithItems = Object.values(ITEMS)
-  .filter(item => (item.category === 'weapon' || item.category === 'armor') && item.price !== null)
+  .filter(item => (item.category === 'weapon' || item.category === 'armor') && item.price !== null && item.weaponType !== 'staff')
   .map(item => item.id);
 const merchantItems = Object.values(ITEMS)
   .filter(item => item.slot === undefined && item.price !== null)
   .map(item => item.id);
 
-export const NPCS = Object.freeze({
-  npc_healer: { id: 'npc_healer', type: 'healer', title: '治癒師', name: '艾莉絲', x: 31, y: 30,
-    dialogue: '旅人，先歇一會兒。我能替你治療傷口，並指引你下一段旅程。' },
-  npc_blacksmith: { id: 'npc_blacksmith', type: 'shop', title: '武器防具商', name: '巴爾特', x: 28, y: 32,
-    dialogue: '森林裡的路可不好走。來看看我剛磨好的武器吧。', shopItems: blacksmithItems },
-  npc_merchant: { id: 'npc_merchant', type: 'shop', title: '雜貨商', name: '瑪莎', x: 35, y: 32,
-    dialogue: '多備幾瓶藥水，回村卷軸也收好，路上小心！', shopItems: merchantItems },
-  prop_monolith: { id: 'prop_monolith', type: 'monolith', name: '古老存檔石碑', x: 32, y: 28,
-    dialogue: '冰藍符文幽幽亮起，彷彿正等待你的冒險紀錄。' },
-});
+function npc(id, type, title, name, x, y, dialogue, extra = {}) {
+  return [id, { id, type, title, name, x, y, dialogue, ...extra }];
+}
+
+export const NPCS = Object.freeze(Object.fromEntries([
+  npc('npc_guide', 'quest', '接引執事', '葉迎舟', 34, 34,
+    '過了山門，便是同門。先別急著求長生，把鎮上的路認熟再說。'),
+  npc('npc_trainer', 'quest', '演武教習', '石敢山', 34, 41,
+    '草人不會還手，正好看清自己的破綻。打倒五個再來見我！'),
+  npc('npc_archivist', 'quest', '藏經閣守閣人', '墨懷簡', 35, 28,
+    '一陣山風，吹走三頁《引氣訣》。書可再抄，偷看的東西卻得查清楚。'),
+  npc('npc_herbalist', 'quest', '採藥弟子', '杜小禾', 29, 34,
+    '北邊的靈草一夜全枯了。我聽見洞裡……有東西在嚼石頭。'),
+  npc('npc_arraymaster', 'teleport', '陣法師', '紀玄樞', 28, 27,
+    '陣法只管送你去。回來記得捏碎歸宗符，別指望我去撈人。', { walkable: true }),
+  npc('npc_healer', 'healer', '丹堂醫修', '蘇問芷', 31, 30,
+    '先坐下調息。傷可以慢慢養，命只有一條。'),
+  npc('npc_blacksmith', 'shop', '煉器師', '雷百煉', 28, 32,
+    '好劍不怕火，怕的是主人手抖。來挑一件趁手的。', { shopItems: blacksmithItems }),
+  npc('npc_merchant', 'shop', '百寶鋪掌櫃', '賈有餘', 35, 32,
+    '丹藥多備幾瓶，靈石花了還能賺，人沒了可就虧大啦！', { shopItems: merchantItems }),
+  npc('prop_monolith', 'monolith', '', '問道碑', 32, 28,
+    '碑上靈紋流轉，映出你一路走來的足跡。'),
+]));
 
 export function getShopItems(npcId, level) {
   return (NPCS[npcId]?.shopItems ?? []).filter(id => (ITEMS[id].minLevel ?? 1) <= level);

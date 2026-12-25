@@ -6,12 +6,13 @@ const MAX = MIN + MAP_SIZE - 1;
 export const MAP_BOUNDS = Object.freeze({ minX: MIN, minY: MIN, maxX: MAX, maxY: MAX });
 export const VILLAGE_BOUNDS = Object.freeze({ minX: 24, minY: 24, maxX: 39, maxY: 39 });
 export const VILLAGE_SPAWN = Object.freeze({ x: 32, y: 33 });
+export const TOAD_LANDING = Object.freeze({ x: 28, y: 18 });
 export const BOSS_NO_TELEPORT = Object.freeze({ xMin: 4, xMax: 15, yMin: 4, yMax: 15 });
 export const ZONES = Object.freeze({
-  village: { zoneId: 'village', zoneName: '隱藏之谷村莊', zoneType: 'safe', color: '#6e6a63' },
-  meadow: { zoneId: 'meadow', zoneName: '新手草原', zoneType: 'normal', color: '#4e6e3a' },
-  forest: { zoneId: 'forest', zoneName: '妖魔森林', zoneType: 'normal', color: '#2e452c' },
-  mine: { zoneId: 'mine', zoneName: '礦坑外圍', zoneType: 'combat', color: '#3b3d42' },
+  village: { zoneId: 'village', zoneName: '初霞鎮', zoneType: 'safe', color: '#6e6a63' },
+  meadow: { zoneId: 'meadow', zoneName: '靈藥外野', zoneType: 'normal', color: '#4e6e3a' },
+  forest: { zoneId: 'forest', zoneName: '妖霧林', zoneType: 'normal', color: '#2e452c' },
+  mine: { zoneId: 'mine', zoneName: '幽冥礦墟', zoneType: 'combat', color: '#3b3d42' },
 });
 
 export function getZone(x, y) {
@@ -33,17 +34,18 @@ export function isBossArea(x, y) {
 }
 
 const spawnGroups = {
-  mob_scarecrow: [[30, 43], [32, 44], [35, 43], [36, 46]],
+  mob_scarecrow: [[30, 43], [32, 44], [35, 43], [36, 46], [30, 46]],
   mob_slime: [[26, 43], [29, 47], [32, 49], [25, 49], [33, 46], [29, 52], [-10, 48], [22, 64], [40, 67]],
   mob_gremlin: [[38, 43], [37, 49], [36, 52], [31, 55], [23, 53], [21, 47], [-4, 66], [8, 74], [52, 69]],
   mob_floating_eye: [[28, 55], [36, 56], [35, 59], [23, 57], [28, 73], [45, 76], [72, 68]],
   mob_orc: [[42, 31], [44, 35], [42, 37], [41, 26], [28, 20], [36, 20], [46, 29], [43, 42], [63, 31], [36, -7]],
-  mob_orc_archer: [[46, 39], [47, 27], [42, 22], [48, 17], [35, 16], [49, 45], [68, 21], [52, -9]],
+  mob_orc_archer: [[46, 39], [47, 27], [42, 22], [48, 17], [38, 14], [49, 45], [68, 21], [52, -9]],
   mob_dwarf: [[48, 33], [50, 39], [53, 32], [51, 22], [33, 13], [46, 13], [55, 42], [74, 37], [33, -11]],
   mob_orc_fighter: [[55, 35], [55, 28], [58, 21], [53, 13], [44, 8], [29, 9], [53, 49], [72, 12], [69, 47]],
   mob_skeleton: [[21, 32], [18, 36], [16, 31], [20, 25], [14, 26], [17, 22], [13, 34], [-5, 29], [-10, 17]],
   mob_ghoul: [[11, 23], [14, 20], [9, 30], [18, 15], [13, 15], [8, 17], [-10, 5], [8, -10]],
   mob_skeleton_archer: [[18, 18], [16, 11], [11, 14], [8, 21], [5, 26], [-12, -5], [14, -10]],
+  mob_spirit_toad: [[27, 17]],
   boss_giant_skeleton_guard: [[10, 10]],
 };
 
@@ -65,6 +67,7 @@ const cliffs = ['prop_cliff_01', 'prop_cliff_02', 'prop_cliff_03'];
 const understory = ['prop_fern_01', 'prop_thicket_01'];
 
 const routes = [
+  [[32.5, 24], [32.5, 21], [28, 18], [26, 16]],
   [[32.5, 23], [32.5, 21], [30, 16], [29, 8], [34, 1], [34, -15]],
   [[32.5, 39], [32.5, 47], [31, 54], [34, 62], [41, 67], [49, 66], [61, 67], [73, 71]],
   [[39, 32.5], [44, 32.5], [49, 34], [55, 31], [62, 33], [68, 28], [78, 24]],
@@ -163,7 +166,7 @@ function createMap() {
   const props = [];
   const reserved = new Set();
   const occupied = new Set();
-  const anchors = [...SPAWNS, ...Object.values(NPCS), VILLAGE_SPAWN, { x: 32, y: 32 }, { x: 8, y: 8 }, { x: 11, y: 45 }];
+  const anchors = [...SPAWNS, ...Object.values(NPCS), VILLAGE_SPAWN, { x: 32, y: 32 }, { x: 8, y: 8 }, { x: 11, y: 45 }, TOAD_LANDING, { x: 26, y: 15 }];
   const cells = Array.from({ length: MAP_SIZE ** 2 }, (_, i) =>
     terrainCell(MIN + i % MAP_SIZE, MIN + Math.floor(i / MAP_SIZE)));
 
@@ -172,10 +175,12 @@ function createMap() {
     return cells[index(x, y)];
   }
 
-  function prop(assetId, x, y, blocked = true, { scale = 1, mirrored = false } = {}) {
+  function prop(assetId, x, y, blocked = true, { scale = 1, mirrored = false, footprint = [[0, 0]] } = {}) {
     props.push({ id: assetId + '@' + x + ',' + y, assetId, x, y, blocked, scale, mirrored });
-    occupied.add(index(x, y));
-    if (blocked) getTile(x, y).blocked = true;
+    for (const [dx, dy] of footprint) {
+      occupied.add(index(x + dx, y + dy));
+      if (blocked) getTile(x + dx, y + dy).blocked = true;
+    }
   }
 
   for (const { x, y } of anchors) {
@@ -197,11 +202,24 @@ function createMap() {
   }
   prop('prop_well', 32, 32);
   prop('prop_monolith', 32, 28);
-  prop('prop_stall_weapon', 27, 31);
-  prop('prop_stall_potion', 36, 31);
+  const terrace = [[0, 0], [-1, 0]];
+  const square = [...terrace, [0, -1], [-1, -1]];
+  prop('prop_scripture_pavilion', 37, 27, true, { footprint: square });
+  prop('prop_alchemy_hall', 29, 29, true, { footprint: terrace });
+  prop('prop_forge_hall', 27, 31, true, { footprint: terrace });
+  prop('prop_treasure_shop', 37, 31, true, { footprint: terrace });
+  prop('prop_spirit_storehouse', 27, 37, true, { footprint: square });
+  prop('prop_teleport_array', 28, 27, false);
+  prop('prop_mine_entrance', 26, 15, true, { scale: 0.7 });
+  prop('prop_bones_01', 25, 16, false);
   prop('prop_mine_entrance', 8, 8);
+  for (const y of [42, 44, 45, 47]) {
+    prop('prop_fence_sw', 28, y);
+    prop('prop_fence_sw', 37, y);
+  }
+  for (const x of [30, 35, 36]) prop('prop_fence_se', x, 47);
   prop('prop_training_dummy_rack', 35, 42);
-  for (const [x, y] of [[31, 25], [34, 25], [31, 38], [34, 38], [25, 31], [38, 34],
+  for (const [x, y] of [[31, 25], [34, 25], [26, 16], [31, 38], [34, 38], [25, 31], [38, 34],
     [41, 30], [46, 23], [11, 9], [7, 9], [27, 56], [43, 66], [56, 31], [65, 29], [-4, 19]]) {
     prop('prop_torch', x, y, false);
   }
@@ -243,7 +261,7 @@ function createMap() {
     }
   }
 
-  for (const npc of Object.values(NPCS)) getTile(npc.x, npc.y).blocked = true;
+  for (const npc of Object.values(NPCS)) if (!npc.walkable) getTile(npc.x, npc.y).blocked = true;
   blockIsolatedCells(cells, getTile);
 
   for (const cell of cells) {

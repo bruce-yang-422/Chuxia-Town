@@ -3,7 +3,8 @@
 const KNOWN_EVENTS = new Set([
   'game:started', 'player:vitals', 'player:zone', 'player:buffs', 'player:died', 'player:levelup',
   'combat:target', 'combat:hit', 'inventory:update', 'hotbar:update', 'enchant:mode', 'enchant:result',
-  'npc:open', 'log:push', 'sound:play', 'victory:triggered', 'save:updated',
+  'npc:open', 'quest:update', 'log:push', 'sound:play', 'victory:triggered', 'save:updated',
+  'music:change',
 ]);
 
 const handlers = new Map();

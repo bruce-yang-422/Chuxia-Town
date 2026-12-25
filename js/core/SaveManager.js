@@ -2,11 +2,18 @@ import { CLASSES, EXP_TO_NEXT, MAX_LEVEL, STAT_KEYS } from '../data/classes.js';
 import { ITEMS, EQUIPMENT_SLOTS, MAX_INVENTORY_SLOTS, MAX_STACK } from '../data/items.js';
 import { BUFFS, SKILLS } from '../data/skills.js';
 import { MAP, VILLAGE_SPAWN } from '../data/mapData.js';
+import { QUESTS } from '../data/quests.js';
 import { MONSTERS } from '../data/monsters.js';
 
 export const SAVE_KEY = 'hv_save_v1';
 export const CORRUPT_BACKUP_KEY = 'hv_save_corrupt_backup';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
+export const LEGACY_BACKUP_KEY = 'hv_save_v1_backup';
+const LEGACY_IMPORT_BACKUP_KEY = 'hv_save_v1_import_backup';
+
+const LEGACY_EXP = [0, 60, 120, 220, 380, 620, 950, 1400, 2000, 2800,
+  3800, 5000, 6500, 8500, 11000, 0];
+const LEGACY_GROWTH = { knight: [28, 3], elf: [19, 8], mage: [14, 14] };
 export const AUTOSAVE_INTERVAL = 30;
 
 const polymorphs = ['poly_death_knight', 'poly_dark_elf', 'poly_archmage'];
@@ -24,7 +31,7 @@ function integer(value, min = 0, max = Number.MAX_SAFE_INTEGER) {
 }
 
 function invalid() {
-  throw new TypeError('無法讀取這份隱藏之谷存檔。');
+  throw new TypeError('無法讀取這份初霞鎮存檔。');
 }
 
 function restorePosition(position) {
@@ -47,18 +54,54 @@ function restorePosition(position) {
   return closest;
 }
 
+function readQuests(quests) {
+  if (quests === undefined) return { completed: [], active: null };
+  if (!record(quests) || !Array.isArray(quests.completed) || quests.completed.length > QUESTS.length ||
+      quests.completed.some((id, index) => id !== QUESTS[index].id)) invalid();
+  const { completed, active } = quests;
+  if (active == null) return { completed: [...completed], active: null };
+  const def = QUESTS[completed.length];
+  if (!record(active) || !def || active.id !== def.id || !integer(active.progress, 0, def.objective.count)) invalid();
+  return { completed: [...completed], active: { id: active.id, progress: active.progress } };
+}
+
+function migratePlayer(player) {
+  const [oldHp, oldMp] = LEGACY_GROWTH[player.classId];
+  const oldLevel = player.level;
+  let exp = LEGACY_EXP.slice(1, oldLevel).reduce((total, value) => total + value, player.exp);
+  let level = 1;
+  while (level < MAX_LEVEL && exp >= EXP_TO_NEXT[level]) exp -= EXP_TO_NEXT[level++];
+  const floor = Math.floor(oldLevel / 3) * 10;
+  if (level < floor) {
+    level = floor;
+    exp = 0;
+  }
+  return { ...player, level, exp: level < MAX_LEVEL ? exp : 0,
+    name: player.name === '亞丁勇者' ? '初霞散修' : player.name,
+    growthHp: number(player.growthHp) ? Math.max(0, player.growthHp - (oldLevel - 1) * oldHp) * 2 / 7 : undefined,
+    growthMp: number(player.growthMp) ? Math.max(0, player.growthMp - (oldLevel - 1) * oldMp) * 2 / 7 : undefined,
+    quests: undefined };
+}
+
 export function parseSave(raw) {
   const save = typeof raw === 'string' ? JSON.parse(raw) : raw;
-  if (!record(save) || save.saveVersion !== SAVE_VERSION || !record(save.player)) invalid();
-  const player = save.player;
+  if (!record(save) || ![1, SAVE_VERSION].includes(save.saveVersion) || !record(save.player)) invalid();
+  const legacy = save.saveVersion === 1;
+  let player = save.player;
+  const curve = legacy ? LEGACY_EXP : EXP_TO_NEXT;
   if (typeof player.name !== 'string' || !Object.hasOwn(CLASSES, player.classId) ||
-      !integer(player.level, 1, MAX_LEVEL) || !integer(player.exp, 0, Math.max(0, EXP_TO_NEXT[player.level] - 1)) ||
+      !integer(player.level, 1, curve.length - 1) || !integer(player.exp, 0, Math.max(0, curve[player.level] - 1)) ||
       !number(player.hp) || !number(player.mp) || !integer(player.adena) || !integer(player.lawful, 0, 32767) ||
       !integer(player.freeStatPoints, 0, 5) || !record(player.stats) || !record(player.equipment) ||
       !STAT_KEYS.every(key => integer(player.stats[key], 1, 100)) ||
       !Array.isArray(player.inventory) || player.inventory.length > MAX_INVENTORY_SLOTS ||
       !Array.isArray(player.hotbar) || player.hotbar.length !== 8) invalid();
 
+  if (legacy) {
+    if (!Object.hasOwn(LEGACY_GROWTH, player.classId)) invalid();
+    player = migratePlayer(player);
+  }
+  const quests = readQuests(player.quests);
   const seen = new Set();
   let nextUid = 1;
   function entry(value, slot) {
@@ -113,10 +156,10 @@ export function parseSave(raw) {
       name: player.name, classId: player.classId, level: player.level, exp: player.exp,
       hp: player.hp, mp: player.mp, adena: player.adena, lawful: player.lawful,
       freeStatPoints: player.freeStatPoints, stats: Object.fromEntries(STAT_KEYS.map(key => [key, player.stats[key]])),
-      position: { x: position.x, y: position.y }, equipment, inventory, hotbar, buffs,
+      position: { x: position.x, y: position.y }, equipment, inventory, hotbar, buffs, quests,
       nextUid: integer(player.nextUid, 1, 1e9) ? Math.max(nextUid, player.nextUid) : nextUid,
-      growthHp: integer(player.growthHp, 0, 2000) ? player.growthHp : undefined,
-      growthMp: integer(player.growthMp, 0, 2000) ? player.growthMp : undefined,
+      growthHp: number(player.growthHp, 0, 2000) ? player.growthHp : undefined,
+      growthMp: number(player.growthMp, 0, 2000) ? player.growthMp : undefined,
       polymorphSprite: polymorphs.includes(player.polymorphSprite) ? player.polymorphSprite : undefined,
     },
   };
@@ -150,6 +193,12 @@ export class SaveManager {
   write(save) {
     const storage = this.getStorage();
     if (!storage) return this.writeFailure();
+    const priorRaw = storage.getItem(SAVE_KEY);
+    if (priorRaw) {
+      let version;
+      try { version = JSON.parse(priorRaw)?.saveVersion; } catch { /* Invalid saves use the corruption backup. */ }
+      if (version === 1) storage.setItem(LEGACY_BACKUP_KEY, priorRaw);
+    }
     storage.setItem(SAVE_KEY, JSON.stringify(save));
     this.elapsed = 0;
     this.savedAt = save.savedAt;
@@ -174,10 +223,12 @@ export class SaveManager {
       return null;
     }
     if (raw == null) return null;
+    let save;
+    let legacy;
     try {
-      const save = parseSave(raw);
-      this.savedAt = save.savedAt;
-      return save;
+      const source = JSON.parse(raw);
+      legacy = source?.saveVersion === 1;
+      save = parseSave(source);
     } catch {
       this.lastError = 'corrupt';
       try {
@@ -190,6 +241,11 @@ export class SaveManager {
       this.bus?.emit('log:push', { type: 'danger', text: '無法讀取原有存檔，請建立新角色。' });
       return null;
     }
+    if (legacy) {
+      try { this.write(save); } catch { this.writeFailure(); }
+    }
+    this.savedAt = save.savedAt;
+    return save;
   }
 
   update(dt, player) {
@@ -205,9 +261,17 @@ export class SaveManager {
   }
 
   importJSON(raw) {
-    const save = parseSave(raw);
+    const source = JSON.parse(raw);
+    const save = parseSave(source);
     save.savedAt = Date.now();
     try {
+      if (source.saveVersion === 1) {
+        const storage = this.getStorage();
+        const current = storage?.getItem(SAVE_KEY);
+        let currentVersion;
+        try { currentVersion = JSON.parse(current)?.saveVersion; } catch { /* Handled by the normal load path. */ }
+        storage?.setItem(currentVersion === 1 ? LEGACY_IMPORT_BACKUP_KEY : LEGACY_BACKUP_KEY, raw);
+      }
       return this.write(save) ? save : null;
     } catch {
       this.writeFailure();

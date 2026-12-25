@@ -1,6 +1,7 @@
-import { MAP, VILLAGE_SPAWN, isBossArea } from '../data/mapData.js';
+import { MAP, VILLAGE_SPAWN, TOAD_LANDING, isBossArea } from '../data/mapData.js';
 import { ITEMS } from '../data/items.js';
-import { SKILLS } from '../data/skills.js';
+import { MAX_LEVEL, realmOf } from '../data/classes.js';
+import { SKILLS, skillForClass } from '../data/skills.js';
 import { NPCS } from '../data/npcs.js';
 import { clamp, distance, randInt } from '../core/IsoMath.js';
 import { findPath } from '../core/Pathfinding.js';
@@ -15,6 +16,7 @@ import CombatSystem, { physicalReduction } from './CombatSystem.js';
 import InventorySystem from './InventorySystem.js';
 import EnchantSystem from './EnchantSystem.js';
 import Renderer from './Renderer.js';
+import { QuestSystem } from './QuestSystem.js';
 
 const SCARECROW = 'mob_scarecrow';
 const POLYMORPHS = { knight: 'poly_death_knight', elf: 'poly_dark_elf', mage: 'poly_archmage' };
@@ -37,6 +39,7 @@ export class GameWorld {
     this.audio = new AudioSynth(bus);
     this.renderer = canvas ? new Renderer(canvas, { assets, camera }) : null;
     this.combat = new CombatSystem(this);
+    this.quests = new QuestSystem(this);
     this.inventory = new InventorySystem(this);
     this.enchantSystem = new EnchantSystem(this);
     bus?.on('enchant:mode', mode => { if (!mode.active) this.enchantSystem.selection = null; });
@@ -66,6 +69,7 @@ export class GameWorld {
     this.hovered = null;
     this.nextEntityId = 0;
     this.zoneSnapshot = null;
+    this.regionCapShown = false;
     this.vitalsSnapshot = '';
     this.buffsSnapshot = '';
     this.targetSnapshot = '';
@@ -87,11 +91,11 @@ export class GameWorld {
     if (!save) return { status: this.saveManager.lastError === 'corrupt' ? 'corrupt' : 'none' };
     const { name, classId, level, position, adena } = save.player;
     const { zoneName } = this.map.getZone(position.x, position.y);
-    return { status: 'ok', summary: { name, classId, level, zoneName, adena, savedAt: save.savedAt } };
+    return { status: 'ok', summary: { name, classId, level, realm: realmOf(level).label, zoneName, adena, savedAt: save.savedAt } };
   }
 
-  newGame(options) {
-    this.activate(new Player(options));
+  newGame({ name } = {}) {
+    this.activate(new Player({ name }));
     this.save();
     return this.getPlayer();
   }
@@ -109,7 +113,7 @@ export class GameWorld {
       this.continueGame(save);
       return { ok: true };
     } catch {
-      return { ok: false, error: '存檔內容或版本不符，請選擇有效的隱藏之谷存檔。' };
+      return { ok: false, error: '存檔內容或版本不符，請選擇有效的初霞鎮存檔。' };
     }
   }
 
@@ -129,6 +133,7 @@ export class GameWorld {
     this.emit('hotbar:update', { hotbar: [...this.player.hotbar] });
     this.emit('save:updated', { savedAt: this.saveManager.savedAt, ok: this.saveManager.lastError !== 'storage' });
     this.publish(true);
+    this.quests.notify();
   }
 
   stop() {
@@ -157,13 +162,18 @@ export class GameWorld {
     const end = (weapon?.dmgMax ?? 3) + weaponEnchant + player.buffBonus('damage');
     const melee = Math.floor(totalStats.str * 0.5);
     const ranged = Math.floor(totalStats.dex * 0.5);
+    const statDamage = Math.floor(totalStats[player.weaponStyle.stat] * 0.5);
+    const weaponMultiplier = player.dmgType === 'magic' ? player.magicMultiplier : 1;
     return { ...player.getVitals(), name, classId, freeStatPoints, stats: { ...stats },
       bonusStats: Object.fromEntries(Object.keys(stats).map(key => [key, totalStats[key] - stats[key]])),
+      jadePendant: player.quests.completed.includes('q_cave'),
+      weaponType: weapon?.weaponType, dmgType: player.dmgType, attackRange: player.attackRange, attackInterval: player.attackInterval,
       derived: { ac: player.ac, dmgReduction: physicalReduction(player.ac), meleeMin: start + melee,
         meleeMax: end + melee, rangedMin: start + ranged, rangedMax: end + ranged,
-        magicMult: player.magicMultiplier,
-        hitPct: totalStats[player.dmgType === 'ranged' ? 'dex' : 'str'] + bonuses.hit + player.buffBonus('hit'),
-        critPct: 6 + bonuses.crit, hpRegen: player.hpRegen, mpRegen: player.mpRegen },
+        weaponMin: Math.floor((start + statDamage) * weaponMultiplier),
+        weaponMax: Math.floor((end + statDamage) * weaponMultiplier), magicMult: player.magicMultiplier,
+        hitPct: totalStats[player.weaponStyle.stat] + bonuses.hit + player.buffBonus('hit'),
+        critPct: 6 + bonuses.crit + (player.weaponStyle.crit ?? 0), hpRegen: player.hpRegen, mpRegen: player.mpRegen },
     };
   }
 
@@ -187,9 +197,11 @@ export class GameWorld {
 
   getRadar() {
     const player = this.player;
+    const target = this.quests.target();
     const [dx, dy] = { se: [1, 0], sw: [0, 1], ne: [0, -1], nw: [-1, 0] }[player?.direction ?? 'se'];
     return {
       player: player && { x: player.x + 0.5, y: player.y + 0.5, dx, dy },
+      questTarget: target ? { x: target.x + 0.5, y: target.y + 0.5 } : null,
       npcs: this.npcs.map(npc => ({ x: npc.x + 0.5, y: npc.y + 0.5 })),
       monsters: this.monsters.filter(monster => monster.alive)
         .map(monster => ({ x: monster.x + 0.5, y: monster.y + 0.5, isBoss: monster.isBoss })),
@@ -341,7 +353,7 @@ export class GameWorld {
     const inView = target => this.renderer ? this.renderer.inView(this.renderer.toScreen(target), 25) :
       distance(this.player, target) <= 12;
     const candidates = this.monsters.filter(target => target.alive && !target.invulnerable && inView(target) &&
-      (this.player.level < 5 || target.monsterId !== SCARECROW));
+      (this.player.level < 15 || target.monsterId !== SCARECROW));
     candidates.sort((a, b) => distance(a, this.player) - distance(b, this.player));
     return candidates.length ? this.attack(candidates[0]) : false;
   }
@@ -375,7 +387,7 @@ export class GameWorld {
     const { player } = this;
     if (!player.alive || player.stunned || !this.drops.includes(drop) ||
         distance(drop, player) > drop.interactionRange) return false;
-    if (!this.inventory.add(drop.itemId, drop.qty, { notify: false })) return this.fail('背包空間已滿，無法撿取。');
+    if (!this.inventory.add(drop.itemId, drop.qty, { notify: false })) return this.fail('儲物袋空間已滿，無法撿取。');
     this.drops.splice(this.drops.indexOf(drop), 1);
     const firstVictory = drop.itemId === 'item_guardian_emblem' && player.statsLog.victoryAt === null;
     if (firstVictory) player.statsLog.victoryAt = player.statsLog.playTimeSec;
@@ -393,9 +405,59 @@ export class GameWorld {
     if (!this.player.alive || distance(npc, this.player) > npc.interactionRange) return false;
     this.enchantSystem.cancel();
     this.activeNpc = npc;
-    const payload = { npcId: npc.id, type: npc.type };
+    this.quests.onTalk(npc.id);
+    const quest = this.quests.dialogue(npc);
+    const payload = { npcId: npc.id, type: quest ? 'quest' : npc.type, quest };
     if (npc.type === 'shop') payload.shopItems = [...npc.data.shopItems];
     this.emit('npc:open', payload);
+    return true;
+  }
+
+  getAdvice() {
+    const { player } = this;
+    if (!player) return '踏入初霞鎮後，先找葉迎舟說幾句話。';
+    if (player.hp < player.maxHp * 0.45) return '氣血偏低，先服回春丹或回丹堂找蘇問芷。';
+    const task = this.getQuest().quest;
+    if (task) return task.name + '：' + task.label + '（' + task.progress + ' / ' + task.count + '）。';
+    if (player.dmgType === 'ranged' && player.weaponStyle.usesArrow && !this.inventory.quantity('item_arrow_silver')) {
+      return '破邪箭用完了，向賈掌櫃補充，或改用暗器和近戰兵器。';
+    }
+    if (player.weapon?.weaponType === 'staff' && player.classId !== 'mage') {
+      return '尚未學會御使法杖。試試你帶著的劍、槍或弓，打起來會順手些。';
+    }
+    if (this.quests.next && player.level >= this.quests.next.minLevel) {
+      return '找' + NPCS[this.quests.next.giver].name + '接取「' + this.quests.next.name + '」。';
+    }
+    if (player.level < 15) return '從南門探索靈藥外野，換上找到的護具，再去挑戰窺靈妖瞳。';
+    if (player.level < 35) return '從東門進妖霧林。多備幾顆回春丹，並挑一件趁手兵器祭煉。';
+    return '備妥歸宗符，向西北方的幽冥礦墟前進。看到幽冥骨將腳下紅圈時，記得先退開。';
+  }
+
+  getQuest() { return this.quests.snapshot(); }
+  getQuestMarker(npcId) { return this.quests.marker(npcId); }
+  acceptQuest(id) { return this.quests.accept(id); }
+  completeQuest(id) { return this.quests.complete(id); }
+
+  isTalkingTo(npcId) {
+    return Boolean(this.player?.alive && this.activeNpc?.id === npcId &&
+      distance(this.activeNpc, this.player) <= this.activeNpc.interactionRange);
+  }
+
+  useTeleporter() {
+    if (!this.isTalkingTo('npc_arraymaster') || this.quests.dialogue(this.activeNpc)?.state === 'ready') return false;
+    if (this.player.level < 15) return this.fail('煉氣 Lv.15 起可以啟動幽冥洞口的傳送陣。');
+    if (!this.map.isWalkable(TOAD_LANDING.x, TOAD_LANDING.y)) return false;
+    this.closeNpc();
+    this.stopCommand();
+    this.setHover(null);
+    this.selected = null;
+    this.player.teleport(TOAD_LANDING.x, TOAD_LANDING.y);
+    this.camera.follow(this.player, 0, true);
+    this.effect('vfx_teleport', this.player, 0.55);
+    this.sound('sfx_teleport');
+    this.log('info', '陣法送你抵達幽冥洞口。');
+    this.publish(true);
+    this.save();
     return true;
   }
 
@@ -468,12 +530,20 @@ export class GameWorld {
     if (item.targetType) return this.enchantSystem.begin(entry.uid);
     if (item.category !== 'potion' && item.category !== 'scroll') return false;
     if (item.allowedClasses && !item.allowedClasses.includes(player.classId)) return this.fail('你的職業無法使用這件物品。');
-    const cooldownKey = item.hp ? 'healthPotion' : item.id;
+    const cooldownKey = item.hp ? 'healthPotion' : item.cooldownGroup ?? item.id;
     if (player.cooldowns.has(cooldownKey)) return false;
+    if (item.spell) {
+      const target = this.selected?.alive ? this.selected : this.target;
+      if (!this.combat.useTalisman(item, target)) return false;
+      player.cooldowns.set(cooldownKey, item.cooldown);
+      if (item.cooldownGroup) player.attackTalismanDuration = item.cooldown;
+      inventory.remove(entry.uid, 1);
+      return true;
+    }
     let destination;
     if (item.teleport === 'random') {
       if (this.map.getZone(player.x, player.y).zoneType === 'combat') {
-        return this.fail('在礦坑危險區域無法使用瞬間移動卷軸');
+        return this.fail('妖獸禁地無法使用縮地符。');
       }
       const candidates = this.map.cells.filter(cell => !cell.blocked && !isBossArea(cell.x, cell.y) &&
         !this.monsters.some(monster => monster.alive && Math.round(monster.x) === cell.x && Math.round(monster.y) === cell.y));
@@ -506,9 +576,12 @@ export class GameWorld {
   }
 
   getCooldown(id) {
-    const key = Object.hasOwn(ITEMS, id) && ITEMS[id].hp ? 'healthPotion' : id;
-    return { remaining: this.player?.cooldowns.get(key) ?? 0,
-      total: SKILLS[id]?.cooldownSec ?? ITEMS[id]?.cooldown ?? 0 };
+    const item = Object.hasOwn(ITEMS, id) ? ITEMS[id] : null;
+    const key = item?.hp ? 'healthPotion' : item?.cooldownGroup ?? id;
+    const remaining = this.player?.cooldowns.get(key) ?? 0;
+    const total = item?.cooldownGroup && remaining ? this.player.attackTalismanDuration :
+      skillForClass(id, this.player?.classId)?.cooldownSec ?? item?.cooldown ?? 0;
+    return { remaining, total };
   }
 
   equip(uid) { return this.player ? this.inventory.equip(uid) : false; }
@@ -528,7 +601,7 @@ export class GameWorld {
   enchant(scrollUid, target) {
     if (!this.player) return false;
     const result = this.enchantSystem.apply(target?.uid ?? target?.slot, { confirmed: true, scrollUid });
-    return result ?? this.fail('這個卷軸無法用在該物品上。');
+    return result ?? this.fail('這個符籙無法用在該物品上。');
   }
   buy(itemId, qty = 1) {
     return this.activeNpc?.type === 'shop' ? this.inventory.buy(this.activeNpc.id, itemId, qty) :
@@ -591,7 +664,7 @@ export class GameWorld {
     this.selected = null;
     this.hovered = null;
     this.sound('sfx_death');
-    this.log('danger', '你已經倒下了，損失 ' + expLost + ' 點經驗值。');
+    this.log('danger', '你已經倒下了，損失 ' + expLost + ' 點修為。');
     this.emit('player:died', { killerName, expLost });
     this.save();
   }
@@ -603,6 +676,32 @@ export class GameWorld {
     this.audio.setDead(false);
     this.save();
     return true;
+  }
+
+  giveExperience(amount) {
+    const { player } = this;
+    const wasCapped = player.level >= MAX_LEVEL;
+    if (!wasCapped && amount > 0) this.log('exp', '獲得 ' + amount + ' 點修為。');
+    const levels = player.gainExperience(amount);
+    for (const level of levels) {
+      this.emit('player:levelup', level);
+      if (level.stageUp) {
+        this.effect('vfx_level_up', player, 0.8, { follow: true });
+        this.sound('sfx_levelup');
+        this.log('exp', '晉升' + realmOf(level.newLevel).label + '，氣血與靈力已補滿。');
+      } else {
+        this.floatText(player, 'Lv.' + level.newLevel, '#d7d998');
+      }
+    }
+    if (levels.length) {
+      this.quests.notify();
+      this.save();
+    }
+    if (player.level >= MAX_LEVEL && !this.regionCapShown) {
+      this.regionCapShown = true;
+      this.log('info', '初霞鎮靈氣稀薄，已無法再助你精進。');
+    }
+    return levels;
   }
 
   killMonster(monster) {
@@ -618,21 +717,12 @@ export class GameWorld {
       this.audio.clearBossCombat();
     }
     player.lawful = clamp(player.lawful + data.lawful, 0, 32767);
-    if (data.id === SCARECROW && player.level >= 5) {
-      this.log('info', '稻草人已經無法提供更多經驗值了，前往妖魔森林吧！');
+    if (data.id === SCARECROW && player.level >= 15) {
+      this.log('info', '演武草人已經無法提供修為，請前往妖霧林。');
     } else {
-      this.log('exp', '獲得 ' + data.exp + ' 點經驗值。');
-      const levels = player.gainExperience(data.exp);
-      for (const level of levels) {
-        this.emit('player:levelup', level);
-        this.log('exp', '提升至 Lv.' + level.newLevel + '！');
-      }
-      if (levels.length) {
-        this.effect('vfx_level_up', player, 0.8, { follow: true });
-        this.sound('sfx_levelup');
-        this.save();
-      }
+      this.giveExperience(data.exp);
     }
+    this.quests.onKill(data.id);
     if (monster.owner) return;
     const drops = data.drops
       .filter(drop => drop.chance === 1 || random() < drop.chance)
@@ -660,7 +750,7 @@ export class GameWorld {
       monster.triggered = true;
       this.monsters.push(monster);
     }
-    this.log('boss', '[巨型骷髏警衛] 誰敢擅闖隱藏礦坑！醒來吧，我的部下！');
+    this.log('boss', '[幽冥骨將] 誰敢擅闖幽冥礦墟！醒來吧，我的部下！');
   }
 
   dismissSummons(boss) {

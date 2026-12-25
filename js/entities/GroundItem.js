@@ -7,13 +7,17 @@ const potionLooks = {
 };
 const DROP_LOOKS = { currency: 'drop_adena', scroll: 'drop_scroll', armor: 'drop_armor',
   arrow: 'drop_arrow', quest: 'drop_emblem' };
+const DROP_SCALES = { currency: 0.48, potion: 0.46, scroll: 0.5, armor: 0.57,
+  weapon: 0.62, arrow: 0.52, quest: 0.52 };
 
 function dropLook(item) {
   if ((item.category === 'armor' || item.category === 'weapon') && item.rare) return 'drop_rare_chest';
   if (item.category === 'potion') return potionLooks[item.id] ?? 'drop_potion';
   if (item.category === 'weapon') {
-    if (item.dmgType === 'ranged') return 'drop_bow';
-    if (item.allowedClasses.includes('mage')) return 'drop_staff';
+    if (item.weaponType === 'bow') return 'drop_bow';
+    if (item.weaponType === 'spear' || item.weaponType === 'halberd') return 'drop_polearm';
+    if (item.weaponType === 'hidden') return 'drop_throwing';
+    if (item.weaponType === 'staff') return 'drop_staff';
     return 'drop_weapon';
   }
   return DROP_LOOKS[item.category] ?? 'drop_scroll';
@@ -36,6 +40,7 @@ export class GroundItem {
     this.name = data.name;
     this.rare = data.rare;
     this.assetId = dropLook(data);
+    this.drawScale = this.assetId === 'drop_rare_chest' ? 0.56 : DROP_SCALES[data.category] ?? 0.5;
     this.variant = stableVariant(id, itemId);
   }
 

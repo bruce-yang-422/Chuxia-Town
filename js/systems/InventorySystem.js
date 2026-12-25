@@ -1,5 +1,5 @@
 import { ITEMS, EQUIPMENT_SLOTS, MAX_INVENTORY_SLOTS, MAX_STACK } from '../data/items.js';
-import { SKILLS } from '../data/skills.js';
+import { SKILLS, skillForClass } from '../data/skills.js';
 import { getShopItems } from '../data/npcs.js';
 
 const sortOrder = ['potion', 'arrow', 'scroll', 'weapon', 'armor', 'quest'];
@@ -42,15 +42,27 @@ export class InventorySystem {
     return qty;
   }
 
-  canAdd(itemId, qty = 1) {
-    if (!Object.hasOwn(ITEMS, itemId) || !Number.isSafeInteger(qty) || qty <= 0) return false;
-    const item = ITEMS[itemId];
-    if (item.category === 'currency') return true;
-    const free = MAX_INVENTORY_SLOTS - this.usedSlots;
-    if (!item.stackable) return qty <= free;
-    const stackSpace = this.inventory.reduce((sum, entry) =>
-      sum + (entry?.itemId === itemId ? MAX_STACK - entry.qty : 0), 0);
-    return qty <= stackSpace + free * MAX_STACK;
+  canAdd(itemId, qty = 1) { return this.canAddBatch([[itemId, qty]]); }
+
+  canAddBatch(items) {
+    const totals = new Map();
+    for (const [itemId, qty] of items) {
+      if (!Object.hasOwn(ITEMS, itemId) || !Number.isSafeInteger(qty) || qty <= 0) return false;
+      totals.set(itemId, (totals.get(itemId) ?? 0) + qty);
+    }
+    let free = MAX_INVENTORY_SLOTS - this.usedSlots;
+    for (const [itemId, qty] of totals) {
+      const item = ITEMS[itemId];
+      if (item.category === 'currency') {
+        if (!Number.isSafeInteger(this.player.adena + qty)) return false;
+        continue;
+      }
+      const stackSpace = item.stackable ? this.inventory.reduce((sum, entry) =>
+        sum + (entry?.itemId === itemId ? MAX_STACK - entry.qty : 0), 0) : 0;
+      free -= Math.ceil(Math.max(0, qty - stackSpace) / (item.stackable ? MAX_STACK : 1));
+      if (free < 0) return false;
+    }
+    return true;
   }
 
   add(itemId, qty = 1, { enchant = 0, notify = true, earned = true } = {}) {
@@ -122,7 +134,7 @@ export class InventorySystem {
     const shield = item.twoHanded ? equipment.shield : null;
     const previous = equipment[item.slot];
     if (shield && this.usedSlots >= MAX_INVENTORY_SLOTS) {
-      return this.world.fail('請先清理背包空間。');
+      return this.world.fail('請先清理儲物袋空間。');
     }
     this.inventory[index] = previous;
     if (shield) {
@@ -138,7 +150,7 @@ export class InventorySystem {
     if (!this.player.alive || !EQUIPMENT_SLOTS.includes(slot)) return false;
     const entry = this.player.equipment[slot];
     if (!entry) return false;
-    if (this.usedSlots >= MAX_INVENTORY_SLOTS) return this.world.fail('請先清理背包空間。');
+    if (this.usedSlots >= MAX_INVENTORY_SLOTS) return this.world.fail('請先清理儲物袋空間。');
     this.player.equipment[slot] = null;
     this.putInFreeSlot(entry);
     this.notify({ refresh: true });
@@ -159,8 +171,8 @@ export class InventorySystem {
     if (!this.player.alive || this.world.activeNpc?.id !== npcId || !shopQuantities.includes(qty) ||
         !getShopItems(npcId, this.player.level).includes(itemId)) return false;
     const total = ITEMS[itemId].price * qty;
-    if (this.player.adena < total) return this.world.fail('天幣不足。');
-    if (!this.canAdd(itemId, qty)) return this.world.fail('請先清理背包空間。');
+    if (this.player.adena < total) return this.world.fail('靈石不足。');
+    if (!this.canAdd(itemId, qty)) return this.world.fail('請先清理儲物袋空間。');
     this.player.adena -= total;
     this.add(itemId, qty, { notify: false });
     this.notify();
@@ -216,7 +228,7 @@ export class InventorySystem {
     if (!Number.isInteger(index) || index < 0 || index >= 8 || typeof id !== 'string') return false;
     if (id && !Object.hasOwn(ITEMS, id) && !Object.hasOwn(SKILLS, id)) return false;
     if (id && (ITEMS[id]?.slot || ['currency', 'arrow', 'quest'].includes(ITEMS[id]?.category) ||
-        (SKILLS[id] && SKILLS[id].classId !== this.player.classId))) return false;
+        (SKILLS[id] && !skillForClass(id, this.player.classId)))) return false;
     this.player.hotbar[index] = id;
     this.world.emit('hotbar:update', { hotbar: [...this.player.hotbar] });
     return true;

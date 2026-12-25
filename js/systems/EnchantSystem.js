@@ -84,7 +84,7 @@ export class EnchantSystem {
       this.world.sound('sfx_enchant_ok');
       this.world.effect('vfx_enchant_success', player, 0.5);
     } else {
-      this.world.log('danger', '[警告] 你的 +' + oldEnchant + ' ' + itemName + ' 發出一道強烈的藍光，瞬間蒸發消失了！');
+      this.world.log('danger', '[警告] 你的 +' + oldEnchant + ' ' + itemName + ' 靈光潰散，法寶崩碎！');
       this.world.sound('sfx_enchant_fail');
       this.world.effect('vfx_enchant_fail', player, 0.5);
       this.world.camera?.shake(12, 350);

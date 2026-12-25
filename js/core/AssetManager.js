@@ -94,7 +94,7 @@ class AssetManagerImpl {
   }
 
   /** 繪製角色 / 怪物 Sprite Sheet。sw、nw 由 se、ne 鏡像。缺圖回傳 false。 */
-  drawSprite(ctx, id, { dir = 'se', anim = 'idle', time = 0, x, y, scale = 1, alpha = 1 }) {
+  drawSprite(ctx, id, { dir = 'se', anim = 'idle', time = 0, progress, x, y, scale = 1, alpha = 1 }) {
     const def = this.getDef('sprites', id);
     if (!def) return false;
     const flip = dir === 'sw' || dir === 'nw';
@@ -105,7 +105,9 @@ class AssetManagerImpl {
 
     const { frameW: w, frameH: h, pivot: [px, py] } = def;
     const density = def.pixelRatio ?? 1;
-    const frame = frameIndex(time, clip.fps, clip.frames, clip.loop);
+    const frame = Number.isFinite(progress) ?
+      Math.min(clip.frames - 1, Math.floor(Math.max(0, progress) * clip.frames)) :
+      frameIndex(time, clip.fps, clip.frames, clip.loop);
     ctx.save();
     ctx.globalAlpha *= alpha;
     ctx.translate(Math.round(x), Math.round(y));

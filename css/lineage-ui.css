@@ -1,39 +1,39 @@
-/* 隱藏之谷 UI。Tokens 與分層對齊《操作與UI設計規格書》第 2 節。
+/* 初霞鎮 UI。Tokens 與分層對齊《操作與UI設計規格書》第 2 節。
    圖片型變數（--panel-border-image 等）由 AssetManager 在確認素材存在後覆寫。 */
 
 :root {
-  --bg-panel: #23262d;
-  --bg-panel-alpha: rgba(24, 27, 33, 0.88);
-  --bg-header: linear-gradient(180deg, #3a3f4b 0%, #242730 100%);
-  --bg-slot: #15171c;
-  --bg-tooltip: rgba(14, 16, 20, 0.96);
+  --bg-panel: #182b28;
+  --bg-panel-alpha: rgba(20, 36, 33, 0.92);
+  --bg-header: linear-gradient(180deg, #31534a 0%, #1b302b 100%);
+  --bg-slot: #142420;
+  --bg-tooltip: rgba(12, 25, 22, 0.96);
 
-  --border-light: #6a707c;
-  --border-mid: #3d424d;
-  --border-dark: #0f1115;
-  --border-gold: #c5a059;
+  --border-light: #7f9d82;
+  --border-mid: #4b6859;
+  --border-dark: #0d1b19;
+  --border-gold: #c9b084;
   --border-danger: #c83232;
 
   --hp-fill: linear-gradient(180deg, #e04444 0%, #991b1b 100%);
-  --mp-fill: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+  --mp-fill: linear-gradient(180deg, #4ab8a3 0%, #20715e 100%);
   --exp-fill: linear-gradient(180deg, #f0c04a 0%, #a6781e 100%);
   --bar-track: #101216;
 
   --text-primary: #e6e4dc;
   --text-muted: #9aa0ad;
-  --text-gold: #ffd700;
-  --zone-safe: #4da6ff;
+  --text-gold: #eac589;
+  --zone-safe: #85d8bc;
   --zone-normal: #cccccc;
   --zone-combat: #ff4d4d;
 
   --lawful-neutral: #ffffff;
-  --lawful-mid: #80c8ff;
-  --lawful-high: #3388ff;
+  --lawful-mid: #79dac3;
+  --lawful-high: #b3df98;
 
   --log-info: #e2e2e2;
   --log-loot: #7ce896;
   --log-exp: #e8d47c;
-  --log-enchant-ok: #ffd700;
+  --log-enchant-ok: #eac589;
   --log-danger: #ff4d4d;
   --log-boss: #e066ff;
 
@@ -200,6 +200,17 @@ hr { border: 0; border-top: 1px solid var(--border-mid); margin: 8px 0; }
 
 #hud-layer { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
 #hud-layer > * { position: absolute; pointer-events: auto; }
+
+#hud-layer > #quest-tracker {
+  top: 12px;
+  left: 12px;
+  width: 220px;
+  max-width: calc(100vw - 220px);
+  padding: 10px 14px;
+  color: var(--text-primary);
+}
+#quest-tracker strong { color: var(--text-gold); }
+.quest-objective { margin: 3px 0; }
 
 #hud-layer > #zone-hud { top: 12px; right: 12px; pointer-events: none; }
 .zone-box { width: 190px; margin-left: auto; padding: 4px 8px; text-align: center; pointer-events: auto; }
@@ -415,19 +426,7 @@ kbd { font-family: var(--font-num), var(--font-ui); color: #e8c97a; }
 .notice { margin-bottom: 12px; padding: 8px 10px; border-left: 3px solid var(--border-gold); background: rgba(197, 160, 89, 0.14); }
 .name-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .name-row label { flex: none; }
-.class-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.class-card {
-  display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 12px 10px;
-  background: var(--bg-slot); border: 2px solid var(--border-mid); cursor: inherit;
-}
-.class-card:hover { border-color: var(--border-light); }
-.class-card.active { border-color: var(--border-gold); background: #2b261b; }
-.class-card strong { font-size: 16px; }
-.class-card > .muted { font-size: 12px; }
-.ability { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 11px; }
-.ability-track { flex: 1; height: 6px; background: var(--bar-track); }
-.ability-fill { display: block; height: 100%; background: var(--exp-fill); }
-.class-skills { display: flex; gap: 4px; margin-top: 4px; }
+.novice-note { margin: 5px 0 16px; color: var(--text-muted); }
 .class-skills .icon { width: 26px; height: 26px; font-size: 10px; }
 
 #boot-screen { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 24px; background: #0b0d11; text-align: center; }
@@ -451,3 +450,19 @@ kbd { font-family: var(--font-num), var(--font-ui); color: #e8c97a; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+.lore-panel { display: grid; gap: 8px; }
+.lore-search { display: flex; gap: 6px; }
+.lore-search input, .lore-search select {
+  min-width: 0;
+  padding: 6px;
+  color: var(--text-primary);
+  background: var(--bg-slot);
+  border: 1px solid var(--border-mid);
+}
+.lore-search input { flex: 1; }
+.lore-results { display: grid; align-content: start; gap: 4px; max-height: 160px; overflow: auto; }
+.lore-question { text-align: left; }
+.lore-answer { margin: 0; }
+.lore-answer strong, .lore-answer span { display: block; }
+.lore-answer strong { color: var(--text-gold); margin-bottom: 3px; }

@@ -27,7 +27,7 @@ export class MinimapUI {
       h('div', { class: 'minimap-wrap' }, this.#canvas,
         button('⤢', () => this.toggleSize(), { class: 'lineage-btn minimap-zoom', title: '切換大小 (M)' })),
       h('div', { class: 'minimap-buttons' },
-        win('包', 'inventory', '背包 (I)'),
+        win('包', 'inventory', '儲物袋 (I)'),
         win('裝', 'equipment', '裝備 (E)'),
         this.#statButton,
         win('技', 'skills', '技能 (K)'),
@@ -110,12 +110,19 @@ export class MinimapUI {
       ctx.arc((x - minX) * kx, (y - minY) * ky, radius, 0, Math.PI * 2);
       ctx.fill();
     };
-    const { player, npcs, monsters } = this.#ui.world.getRadar();
+    const { player, npcs, monsters, questTarget } = this.#ui.world.getRadar();
     if (!player) return;
     for (const npc of npcs) dot(npc.x, npc.y, 2, '#ffd700');
     for (const mob of monsters) {
       if (mob.isBoss) dot(mob.x, mob.y, 4 + Math.sin(now / 200) * 1.2, '#e040fb');
       else dot(mob.x, mob.y, 1.5, '#ff4d4d');
+    }
+    if (questTarget) {
+      ctx.strokeStyle = '#ffe299';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc((questTarget.x - minX) * kx, (questTarget.y - minY) * ky, 5, 0, Math.PI * 2);
+      ctx.stroke();
     }
     const len = Math.hypot(player.dx, player.dy) || 1;
     dot(player.x, player.y, 3, '#39ff14');

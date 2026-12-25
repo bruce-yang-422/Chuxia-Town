@@ -15,6 +15,7 @@ const SOUNDS = {
   sfx_enchant_ok: [200, [['sine', [987, 1480], 0.16, 0.35], ['triangle', [1480], 0.06, 0.25, 0.10]]],
   sfx_enchant_fail: [300, [['sawtooth', [620, 95], 0.095, 0.45],
     ['noise', [1800, 380], 0.24, 0.43, 0.02, 'bandpass']]],
+  sfx_teleport: [300, [['sine', [440, 1320], 0.13, 0.45], ['noise', [500, 2400], 0.09, 0.4, 0, 'bandpass']]],
   sfx_death: [1000, [['sawtooth', [220, 110], 0.17, 0.75, 0, 'lowpass', 460]]],
 };
 

@@ -158,7 +158,7 @@ export class Monster extends Entity {
     this.specialTime += warning.interval;
     this.chargingSkill = { id: 'boss_slam', name: '骨鎚碎地', x: this.x, y: this.y,
       radius: warning.radius, remainingSec: warning.duration, duration: warning.duration };
-    world.log('boss', '[巨型骷髏警衛] 骨鎚碎地！');
+    world.log('boss', '[幽冥骨將] 骨鎚碎地！');
     return true;
   }
 }

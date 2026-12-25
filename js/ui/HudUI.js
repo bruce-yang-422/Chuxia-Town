@@ -50,19 +50,21 @@ export class HudUI {
     bus.on('player:vitals', () => this.#renderVitals());
     bus.on('player:zone', (zone) => this.#renderZone(zone));
     bus.on('player:buffs', ({ buffs }) => this.#renderBuffs(buffs));
-    bus.on('player:levelup', () => flash('gold'));
+    bus.on('player:levelup', ({ stageUp }) => { if (stageUp) flash('gold'); });
+    bus.on('quest:update', ({ quest }) => this.#renderQuest(quest));
     bus.on('combat:target', ({ target }) => this.#renderTarget(target));
     bus.on('log:push', (entry) => this.#pushLog(entry));
     bus.on('hotbar:update', () => this.#renderHotbar());
     bus.on('inventory:update', () => this.#renderHotbar());
     bus.on('save:updated', ({ ok }) => {
-      if (!ok) bus.emit('log:push', { type: 'danger', text: '存檔失敗，請至古老石碑匯出存檔備份。' });
+      if (!ok) bus.emit('log:push', { type: 'danger', text: '存檔失敗，請至問道碑匯出存檔備份。' });
     });
   }
 
   /** 於發送 game:started 之前呼叫，清掉上一位角色的畫面。 */
   begin() {
     this.#logList.replaceChildren();
+    this.#renderQuest(null);
     $('target-frame').classList.remove('visible');
     const { classId, name } = this.#ui.state;
     const src = this.#ui.assets.getSrc('ui', `ui_portrait_${classId}`);
@@ -72,6 +74,15 @@ export class HudUI {
       this.#polyBadge,
     );
     setText(this.#nameEl, name);
+  }
+
+  #renderQuest(quest) {
+    const tracker = $('quest-tracker');
+    tracker.hidden = !quest;
+    tracker.replaceChildren();
+    if (quest) tracker.append(h('strong', { text: quest.name }),
+      h('div', { class: 'quest-objective', text: quest.label }),
+      h('span', { class: 'text-gold', text: quest.state === 'ready' ? '可回報' : `${quest.progress} / ${quest.count}` }));
   }
 
   // ---- 目標血條 ----
@@ -216,20 +227,20 @@ export class HudUI {
         hp.el, mp.el, exp.el),
       h('div', { class: 'status-foot' },
         this.#acEl,
-        h('span', { class: 'status-money' }, icon(this.#ui.assets, 'item_adena', '$'), this.#adenaEl),
+        h('span', { class: 'status-money' }, icon(this.#ui.assets, 'item_adena', '靈石'), this.#adenaEl),
         this.#posEl),
     );
   }
 
   #renderVitals() {
     const v = this.#ui.state.vitals;
-    this.#bars.hp.set(v.hp / v.maxHp, `HP ${fmt(v.hp)} / ${fmt(v.maxHp)}`);
-    this.#bars.mp.set(v.mp / v.maxMp, `MP ${fmt(v.mp)} / ${fmt(v.maxMp)}`);
+    this.#bars.hp.set(v.hp / v.maxHp, `氣血 ${fmt(v.hp)} / ${fmt(v.maxHp)}`);
+    this.#bars.mp.set(v.mp / v.maxMp, `靈力 ${fmt(v.mp)} / ${fmt(v.maxMp)}`);
     const maxed = !v.expToNext;
     const ratio = maxed ? 1 : v.exp / v.expToNext;
-    this.#bars.exp.set(ratio, maxed ? 'MAX LEVEL' : `EXP ${(ratio * 100).toFixed(1)}%`);
-    setText(this.#levelEl, `Lv.${v.level}`);
-    setText(this.#acEl, `AC ${v.ac}`);
+    this.#bars.exp.set(ratio, maxed ? '已達此地上限' : `修為 ${(ratio * 100).toFixed(1)}%`);
+    setText(this.#levelEl, `${v.realm} Lv.${v.level}`);
+    setText(this.#acEl, `護體 ${v.ac}`);
     setText(this.#adenaEl, fmt(v.adena));
     setText(this.#posEl, `(${Math.floor(v.x)}, ${Math.floor(v.y)})`);
     this.#nameEl.style.color = lawfulColor(v.lawful);
@@ -252,7 +263,8 @@ export class HudUI {
       slot.el.addEventListener('contextmenu', () => { if (state.hotbar[i]) world.setHotbar(i, null); });
       tooltip.bind(slot.el, () => {
         const id = state.hotbar[i];
-        if (data.skill(id)) return skillTooltip(this.#ui, data.skill(id));
+        const skill = data.skill(id, state.classId);
+        if (skill) return skillTooltip(this.#ui, skill);
         return data.item(id) ? itemTooltip(this.#ui, { itemId: id }) : null;
       });
       this.#hotbarSlots.push({ slot, mask, text });

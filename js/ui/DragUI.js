@@ -1,4 +1,4 @@
-// 拖曳背包物品 / 技能 / 熱鍵。放置目標以 data-drop="hotbar:3" 或 data-drop="inv:12" 標示。
+// 拖曳儲物袋物品 / 技能 / 熱鍵。放置目標以 data-drop="hotbar:3" 或 data-drop="inv:12" 標示。
 
 const THRESHOLD = 4;
 

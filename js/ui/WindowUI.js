@@ -1,27 +1,28 @@
-// 視窗管理器，以及背包 / 裝備 / 屬性 / 技能視窗。
+// 視窗管理器，以及儲物袋 / 裝備 / 屬性 / 技能視窗。
 
 import { h, button, fmt, icon, setText, Slot } from './dom.js';
+import { WEAPON_TYPES } from '../data/items.js';
 import { CLASS_LABELS, SLOT_LABELS, STAT_LABELS, isBindable, isEquipment } from './GameData.js';
 import { itemTooltip, skillTooltip } from './TooltipUI.js';
 import { EDGE, FloatingWindow } from './FloatingWindow.js';
-import { NpcWindow, ShopWindow, MonolithWindow } from './NpcWindows.js';
+import { NpcWindow, ShopWindow, MonolithWindow, QuestNpcWindow } from './NpcWindows.js';
 
 const BASE_Z = 30;
-const NPC_WINDOWS = ['npc', 'shop', 'monolith'];
+const NPC_WINDOWS = ['npc', 'shop', 'monolith', 'quest-npc'];
 
 const rightDock = (offset) => (w, ht) => ({
   left: window.innerWidth - EDGE - offset - w,
   top: window.innerHeight - 210 - ht,
 });
 
-// ---- 背包 ----
+// ---- 儲物袋 ----
 
 class InventoryWindow extends FloatingWindow {
   #slots = [];
   #selected = null;
 
   constructor(ui) {
-    super(ui, { id: 'inventory', title: '背包', width: 236, position: rightDock(0) });
+    super(ui, { id: 'inventory', title: '儲物袋', width: 236, position: rightDock(0) });
     this.countEl = h('span', { class: 'num' });
     this.adenaEl = h('span', { class: 'num text-gold' });
     this.hintEl = h('div', { class: 'window-hint' });
@@ -34,7 +35,7 @@ class InventoryWindow extends FloatingWindow {
     this.body.append(
       h('div', { class: 'window-toolbar' }, this.countEl, button('整理', () => ui.world.sortInventory())),
       grid,
-      h('div', { class: 'window-toolbar' }, h('span', { text: '天幣' }), this.adenaEl),
+      h('div', { class: 'window-toolbar' }, h('span', { text: '靈石' }), this.adenaEl),
       this.hintEl,
     );
   }
@@ -59,7 +60,7 @@ class InventoryWindow extends FloatingWindow {
     slot.el.addEventListener('dblclick', () => {
       const item = entry();
       if (!item || ui.enchant.active) return;
-      // 只防裝備：剛強化完的裝備不該順便穿上，但卷軸要能立刻再次使用
+      // 只防裝備：剛祭煉完的裝備不該順便穿上，但符籙要能立刻再次使用
       if (ui.enchant.justActed && isEquipment(ui.data.item(item.itemId))) return;
       ui.actions.activate(item);
     });
@@ -170,11 +171,11 @@ class EquipmentWindow extends FloatingWindow {
     this.#slots.get('shield').el.classList.toggle('locked', locked);
     this.lockHint.hidden = !locked;
 
-    const { derived } = world.getPlayer();
-    const ranged = state.classId === 'elf';
-    setText(this.acEl, `AC ${derived.ac}`);
+    const { derived, dmgType, attackRange, attackInterval } = world.getPlayer();
+    const damageKind = { ranged: '遠程', melee: '近戰', magic: '法術' }[dmgType];
+    setText(this.acEl, `護體 ${derived.ac}`);
     const lines = [
-      `傷害 ${ranged ? derived.rangedMin : derived.meleeMin} ~ ${ranged ? derived.rangedMax : derived.meleeMax}`,
+      `${damageKind} ${derived.weaponMin} ~ ${derived.weaponMax}・${attackRange} 格・${attackInterval.toFixed(2)} 秒`,
       `命中 +${derived.hitPct}%　爆擊 ${derived.critPct}%`,
       `魔法倍率 ×${derived.magicMult.toFixed(2)}`,
       `回血 ${derived.hpRegen}　回魔 ${derived.mpRegen} / 3 秒`,
@@ -203,7 +204,7 @@ const DERIVED_ROWS = [
   ['魔法倍率', (d) => `×${d.magicMult.toFixed(2)}`],
   ['命中補正', (d) => `${d.hitPct}%`],
   ['爆擊率', (d) => `${d.critPct}%`],
-  ['防禦力 AC', (d) => d.ac],
+  ['防禦力 護體', (d) => d.ac],
   ['物理減傷', (d) => d.dmgReduction],
   ['自然回血 / 3 秒', (d) => d.hpRegen],
   ['自然回魔 / 3 秒', (d) => d.mpRegen],
@@ -215,14 +216,15 @@ class CharacterWindow extends FloatingWindow {
     this.headEl = h('div', { class: 'char-head' });
     this.lawfulEl = h('span', { class: 'num' });
     this.lawfulFill = h('div', { class: 'bar-fill' });
-    this.blessEl = h('div', { class: 'bless-tag', text: '殷海薩的祝福：AC -1' });
+    this.blessEl = h('div', { class: 'bless-tag', text: '天道庇佑：護體 -1' });
+    this.jadeEl = h('div', { class: 'bless-tag', text: '初霞玉佩　氣血 +15／靈力 +10' });
     this.pointsEl = h('div', { class: 'free-points' });
 
     this.statRows = Object.entries(STAT_LABELS).map(([key, label]) => {
       const value = h('span', { class: 'num' });
       const bonus = h('span', { class: 'num better' });
       const plus = button('+', () => this.#allocate(key), { class: 'lineage-btn stat-plus', 'aria-label': `${label} +1` });
-      return { key, value, bonus, plus, el: h('div', { class: 'stat-row' }, h('span', { text: `${key.toUpperCase()} ${label}` }), h('span', {}, value, bonus), plus) };
+      return { key, value, bonus, plus, el: h('div', { class: 'stat-row' }, h('span', { text: label }), h('span', {}, value, bonus), plus) };
     });
     this.derivedRows = DERIVED_ROWS.map(([label, read]) => {
       const value = h('span', { class: 'num' });
@@ -230,9 +232,9 @@ class CharacterWindow extends FloatingWindow {
     });
     this.body.append(
       this.headEl,
-      h('div', { class: 'stat-row' }, h('span', { text: '正義值' }), this.lawfulEl),
+      h('div', { class: 'stat-row' }, h('span', { text: '功德' }), this.lawfulEl),
       h('div', { class: 'bar bar-lawful' }, this.lawfulFill),
-      this.blessEl, h('hr'),
+      this.blessEl, this.jadeEl, h('hr'),
       this.pointsEl, ...this.statRows.map((row) => row.el), h('hr'),
       ...this.derivedRows.map((row) => row.el),
     );
@@ -248,9 +250,10 @@ class CharacterWindow extends FloatingWindow {
 
   render() {
     const player = this.ui.world.getPlayer();
-    setText(this.headEl, `${player.name}　${CLASS_LABELS[player.classId]}　Lv.${player.level}`);
+    setText(this.headEl, `${player.name}　${CLASS_LABELS[player.classId]}　${player.realm} Lv.${player.level}`);
     setText(this.lawfulEl, `${fmt(player.lawful)} / ${fmt(LAWFUL_MAX)}`);
     this.lawfulFill.style.transform = `scaleX(${Math.min(1, player.lawful / LAWFUL_MAX)})`;
+    this.jadeEl.hidden = !player.jadePendant;
     this.blessEl.hidden = player.lawful < 10000;
     const points = player.freeStatPoints;
     setText(this.pointsEl, `剩餘屬性點：${points}`);
@@ -279,20 +282,27 @@ class SkillsWindow extends FloatingWindow {
   render() {
     const { ui } = this;
     const level = ui.state.vitals.level ?? 1;
-    const key = `${ui.state.classId}:${level}`;
+    const weapon = ui.data.item(ui.state.equipment.weapon?.itemId)?.weaponType;
+    const key = `${ui.state.classId}:${level}:${weapon}`;
     if (key === this.#key) return;
     this.#key = key;
-    this.list.replaceChildren(...ui.data.skillsOf(ui.state.classId).map((skill) => this.#row(skill, level)));
+    const skills = ui.data.skillsOf(ui.state.classId);
+    this.list.replaceChildren(...(skills.length ? skills.map(skill => this.#row(skill, level, weapon)) :
+      [h('p', { class: 'muted', text: '尚未習得術法，可在快捷列使用符籙。' })]));
   }
 
-  #row(skill, level) {
+  #row(skill, level, weapon) {
     const { ui } = this;
-    const locked = level < skill.unlockLevel;
+    const weaponLocked = skill.weaponTypes && !skill.weaponTypes.includes(weapon);
+    const locked = level < skill.unlockLevel || weaponLocked;
+    const note = level < skill.unlockLevel ? `Lv.${skill.unlockLevel} 解鎖` : weaponLocked
+      ? '需要手持' + skill.weaponTypes.map(kind => WEAPON_TYPES[kind].name).join('或')
+      : `靈力 ${skill.mpCost}・${skill.cooldownSec}s`;
     const iconEl = icon(ui.assets, skill.id, skill.name);
     const row = h('div', { class: `skill-row ${locked ? 'locked' : ''}` }, iconEl,
       h('div', { class: 'skill-info' },
         h('div', { class: 'skill-name' }, h('span', { text: skill.name }),
-          h('span', { class: 'num muted', text: locked ? `🔒 Lv.${skill.unlockLevel} 解鎖` : `MP ${skill.mpCost}・${skill.cooldownSec}s` })),
+          h('span', { class: 'num muted', text: note })),
         h('div', { class: 'muted skill-desc', text: skill.desc })));
     if (!locked) {
       row.addEventListener('mousedown', (e) => ui.drag.arm(e, { kind: 'skill', id: skill.id }, iconEl));
@@ -314,7 +324,7 @@ export class WindowManager {
   constructor(ui) {
     this.#ui = ui;
     ui.windows = this;
-    const classes = [InventoryWindow, EquipmentWindow, CharacterWindow, SkillsWindow, NpcWindow, ShopWindow, MonolithWindow];
+    const classes = [InventoryWindow, EquipmentWindow, CharacterWindow, SkillsWindow, NpcWindow, ShopWindow, MonolithWindow, QuestNpcWindow];
     const layer = document.getElementById('window-layer');
     for (const WindowClass of classes) {
       const win = new WindowClass(ui);
@@ -326,7 +336,7 @@ export class WindowManager {
     bus.on('game:started', () => this.closeAll());
     bus.on('player:died', () => this.closeAll());
     bus.on('npc:open', (payload) => this.#openNpc(payload));
-    bus.on('inventory:update', () => this.refresh('inventory', 'equipment', 'character', 'shop'));
+    bus.on('inventory:update', () => this.refresh('inventory', 'equipment', 'character', 'shop', 'skills'));
     bus.on('player:vitals', () => {
       // 玩家走開後邏輯層會結束對話，交易不再有效，視窗也要跟著關
       if (!ui.world.activeNpc) NPC_WINDOWS.forEach((id) => this.#hide(id));
@@ -410,7 +420,7 @@ export class WindowManager {
   }
 
   #openNpc(payload) {
-    const id = { healer: 'npc', shop: 'shop', monolith: 'monolith' }[payload.type];
+    const id = { healer: 'npc', shop: 'shop', monolith: 'monolith', quest: 'quest-npc', teleport: 'quest-npc' }[payload.type];
     if (!id) return;
     // 用 #hide 而非 close：後者會把剛開啟的對話一併結束
     NPC_WINDOWS.forEach((other) => this.#hide(other));

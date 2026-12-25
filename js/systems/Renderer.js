@@ -116,18 +116,20 @@ export class Renderer {
     if (kind === 'prop') return;
     if (kind === 'drop') {
       const ctx = this.ctx;
+      const scale = entity.drawScale;
       ctx.save();
       ctx.globalAlpha = entity.opacity;
-      if (!this.assets?.draw(ctx, 'drops', entity.assetId, { x, y, frame: entity.variant })) {
-        this.ellipse(x, y, 6, 3, entity.rare ? '#99662d' : '#665748');
-        this.diamond(x, y - 3, entity.rare ? 5 : 3, 3, entity.rare ? '#eaca76' : '#dbd6c7');
+      if (!this.assets?.draw(ctx, 'drops', entity.assetId, { x, y, frame: entity.variant, scale })) {
+        this.ellipse(x, y, 5 * scale, 2.5 * scale, entity.rare ? '#99662d' : '#665748');
+        this.diamond(x, y - 3 * scale, (entity.rare ? 6 : 4) * scale, 3 * scale,
+          entity.rare ? '#eaca76' : '#dbd6c7');
       }
       const pulse = (Math.sin(time * 6 + entity.age) + 1) * 0.5;
       ctx.globalAlpha *= 0.5 + pulse * 0.5;
       const sparkle = entity.rare && this.assets?.draw(ctx, 'vfx', 'vfx_drop_sparkle', {
-        x: x + 4, y: y - 11, scale: 0.2 + pulse * 0.28, rotation: time,
+        x: x + 4 * scale, y: y - 11 * scale, scale: (0.2 + pulse * 0.28) * scale, rotation: time,
       });
-      if (!sparkle) this.star(x + 4, y - 11, (entity.rare ? 6 : 3) * (0.55 + pulse * 0.45),
+      if (!sparkle) this.star(x + 4 * scale, y - 11 * scale, (entity.rare ? 6 : 3) * (0.55 + pulse * 0.45) * scale,
         entity.rare ? '#ffe5a5' : '#e2e6df');
       ctx.restore();
       return;
@@ -159,7 +161,17 @@ export class Renderer {
 
     const { x, y } = point;
     const id = entity.assetId;
-    if (id.includes('fence') || id.includes('rack')) {
+    if (id === 'prop_teleport_array') {
+      this.ellipse(x, y, 24, 12, '#224f46a0', '#91d9c4');
+      this.diamond(x, y, 16, 8, '#80c8ac65');
+    } else if (['prop_scripture_pavilion', 'prop_alchemy_hall', 'prop_forge_hall', 'prop_treasure_shop',
+      'prop_spirit_storehouse'].includes(id)) {
+      const height = id === 'prop_scripture_pavilion' ? 90 : 48;
+      this.polygon([[x - 40, y - height], [x + 34, y - height], [x + 34, y - 14],
+        [x, y + 5], [x - 40, y - 14]], '#584f3c', '#252b27');
+      this.polygon([[x - 47, y - height], [x, y - height - 26], [x + 42, y - height],
+        [x, y - height + 17]], '#326355', '#224035');
+    } else if (id.includes('fence') || id.includes('rack')) {
       const side = id === 'prop_fence_sw' ? -1 : 1;
       const width = id === 'prop_fence_post' ? 1 : 28;
       this.polygon([[x - width, y - width / 2 * side - 17], [x + width, y + width / 2 * side - 17],
@@ -190,11 +202,6 @@ export class Renderer {
       this.ellipse(x, y - 3, 22, 13, '#56534d', '#362f2b');
       this.ellipse(x, y - 10, 18, 8, '#292c36', '#a09781');
       this.polygon([[x - 25, y - 31], [x, y - 48], [x + 25, y - 31], [x, y - 22]], '#77503b', '#3e2927');
-    } else if (id.includes('stall')) {
-      this.ctx.fillStyle = '#563f2e';
-      this.ctx.fillRect(x - 28, y - 33, 56, 34);
-      this.polygon([[x - 37, y - 35], [x - 13, y - 62], [x + 29, y - 49],
-        [x + 36, y - 29], [x + 5, y - 20]], id.includes('weapon') ? '#804638' : '#937e53', '#48352c');
     } else {
       const large = id.includes('entrance') || id.includes('large') || id.includes('cliff');
       const stone = id.includes('monolith') || id.includes('gravestone');
@@ -210,9 +217,43 @@ export class Renderer {
   drawActor({ entity, point, kind }) {
     if (entity.stationaryProp) return;
     const id = entity.displaySprite ?? entity.spriteId;
-    if (this.assets?.drawSprite(this.ctx, id, { ...point, dir: entity.direction,
-      anim: entity.animation, time: entity.animationTime })) return;
-    this.fallbackActor(entity, point, kind);
+    const opts = { ...point, dir: entity.direction, anim: entity.animation, time: entity.animationTime };
+    if (kind === 'player' && entity.attackPose) {
+      const pose = entity.attackPose;
+      const attacking = entity.animation === 'attack';
+      const guarding = entity.animation === 'idle' && entity.attackCooldown > 0 &&
+        pose.style !== 'cast' && pose.weaponId === entity.weapon?.id;
+      if (attacking || guarding) {
+        const progress = attacking ? entity.animationTime / pose.duration : 1;
+        const action = { spear: 'pole', unarmed: 'cast' }[pose.style] ?? pose.style;
+        if (id === 'char_novice' && this.assets?.drawSprite(this.ctx, 'char_novice_' + action,
+          { ...opts, anim: 'attack', progress })) return;
+        if (attacking) {
+          if (!this.assets?.drawSprite(this.ctx, id, { ...opts, progress })) this.fallbackActor(entity, point, kind);
+          this.drawAttackGesture(entity, point, pose.style, progress);
+          return;
+        }
+      }
+    }
+    if (!this.assets?.drawSprite(this.ctx, id, opts)) this.fallbackActor(entity, point, kind);
+  }
+
+  drawAttackGesture(entity, { x, y }, style, progress) {
+    if (progress < 0.16 || progress > 0.82 || ['cast', 'hidden', 'bow', 'crossbow'].includes(style)) return;
+    const sign = entity.direction === 'nw' || entity.direction === 'sw' ? -1 : 1;
+    const north = entity.direction === 'ne' || entity.direction === 'nw';
+    const advance = Math.sin(progress * Math.PI);
+    const poseX = x + sign * (9 + 10 * advance);
+    const poseY = y - (north ? 32 : 23);
+    const rotation = sign * (north ? -0.85 : 0.75);
+    if (this.assets?.draw(this.ctx, 'vfx', 'vfx_slash',
+      { x: poseX, y: poseY, rotation, scale: 0.54, time: progress * 0.24, loop: false })) return;
+    this.ctx.save();
+    this.ctx.strokeStyle = '#d9e9ec';
+    this.ctx.beginPath();
+    this.ctx.arc(poseX, poseY, 8, rotation, rotation + 1.7);
+    this.ctx.stroke();
+    this.ctx.restore();
   }
 
   fallbackActor(entity, { x, y }, kind) {
@@ -303,7 +344,7 @@ export class Renderer {
     if (!this.assets?.draw(ctx, 'vfx', projectile.assetId, { x, y: y - 24, time: projectile.age, rotation: projectile.angle })) {
       ctx.translate(x, y - 24);
       ctx.rotate(projectile.angle);
-      this.polygon([[-11, -1], [4, -2], [9, 0], [4, 2], [-11, 1]], vfxColors[projectile.assetId]);
+      this.polygon([[-11, -1], [4, -2], [9, 0], [4, 2], [-11, 1]], vfxColors[projectile.assetId] ?? '#d8d9d0');
     }
     ctx.restore();
   }
@@ -313,7 +354,7 @@ export class Renderer {
     const hovered = this.hover?.target === entity;
     if (kind === 'prop') return;
     if (kind === 'drop') {
-      if (hovered) this.label(entity.name, x, y - 32, entity.rare ? '#f0cb7c' : '#ffffff', 12, true);
+      if (hovered) this.label(entity.name, x, y - 8 - 30 * entity.drawScale, entity.rare ? '#f0cb7c' : '#ffffff', 12, true);
       return;
     }
     if (!entity.alive) return;
@@ -322,7 +363,11 @@ export class Renderer {
       return;
     }
     if (kind === 'npc') {
-      this.label(entity.name, x, y - (entity.stationaryProp ? 80 : 57), hovered ? '#fff1a8' : '#e3c174', 12);
+      const height = entity.stationaryProp ? 80 : 57;
+      this.label(entity.name, x, y - height, hovered ? '#fff1a8' : '#e3c174', 12);
+      const marker = world.getQuestMarker?.(entity.id);
+      if (marker) this.label(marker === 'available' ? '!' : '?', x, y - height - 13,
+        marker === 'active' ? '#b3b5ae' : '#ffe19a', 17);
       return;
     }
     const base = y - (entity.isBoss ? 109 : 52);
@@ -403,9 +448,9 @@ export class Renderer {
     for (const kind of ['monster', 'npc', 'drop']) {
       for (const entry of layers) {
         if (entry.kind !== kind || entry.entity.alive === false) continue;
-        const wide = entry.entity.isBoss ? 31 : 19;
+        const wide = kind === 'drop' ? Math.max(9, 20 * entry.entity.drawScale) : entry.entity.isBoss ? 31 : 19;
         const height = entry.entity.isBoss ? 102 : entry.entity.stationaryProp ? PROP_FRAMES.prop_monolith[3] - 7 :
-          kind === 'drop' ? 30 : 48;
+          kind === 'drop' ? Math.max(11, 30 * entry.entity.drawScale) : 48;
         if (Math.abs(x - entry.point.x) <= wide && y >= entry.point.y - height && y <= entry.point.y + 7) {
           return { kind, target: entry.entity };
         }

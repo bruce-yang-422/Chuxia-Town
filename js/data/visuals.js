@@ -11,8 +11,6 @@ export const PROP_FRAMES = {
   prop_rock_large: [96, 96, 48, 76],
   prop_torch: [32, 64, 16, 54, 4, 8],
   prop_monolith: [64, 96, 32, 80, 2, 2],
-  prop_stall_weapon: [128, 96, 64, 78],
-  prop_stall_potion: [128, 96, 64, 78],
   prop_mine_entrance: [192, 160, 96, 134],
   prop_bones_01: [64, 64, 32, 48],
   prop_gravestone: [64, 64, 32, 48],

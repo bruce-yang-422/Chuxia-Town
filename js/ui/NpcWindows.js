@@ -1,9 +1,10 @@
-// 治癒師、商店與古老存檔石碑視窗。
+// 丹堂醫修、商店與問道碑視窗。
 
 import { h, button, fmt, fmtDuration, fmtTime, icon, setText } from './dom.js';
-import { canUse, classLimitText, isEquipment, summaryOf, titled, ZONE_LABELS } from './GameData.js';
+import { isEquipment, summaryOf, titled, ZONE_LABELS } from './GameData.js';
 import { itemTooltip } from './TooltipUI.js';
 import { FloatingWindow } from './FloatingWindow.js';
+import { LORE, LORE_CATEGORIES } from '../data/lore.js';
 
 const centerLeft = (w, ht) => ({
   left: Math.max(12, (window.innerWidth - w) / 2 - 180),
@@ -22,12 +23,12 @@ function tabs(labels, onSelect) {
   return { el: h('div', { class: 'tabs' }, ...buttons), select };
 }
 
-// ---- 治癒師 ----
+// ---- 丹堂醫修 ----
 
 function guideFor(level) {
-  if (level < 5) return '從南門出去，先用稻草人與史萊姆練練身手吧。';
-  if (level < 10) return '東側的妖魔森林很適合現在的你，記得帶足紅色藥水。';
-  return '向雜貨商買張變身卷軸，前往西北方的礦坑挑戰巨型骷髏警衛吧！';
+  if (level < 15) return '從南門出去，先用演武草人與泥靈練練身手吧。';
+  if (level < 35) return '東側的妖霧林很適合現在的你，記得帶足回春丹。';
+  return '向賈掌櫃備妥丹藥及法相真身符，前往西北方的幽冥礦墟挑戰幽冥骨將。';
 }
 
 export class NpcWindow extends FloatingWindow {
@@ -38,7 +39,7 @@ export class NpcWindow extends FloatingWindow {
     this.poisonEl = h('p', {});
     this.guideEl = h('p', { class: 'npc-guide' });
     this.body.append(this.lineEl, this.stateEl, this.poisonEl,
-      button('免費完全治癒（HP / MP 全滿並解毒）', () => ui.world.healAtNpc(), { class: 'lineage-btn primary wide' }),
+      button('免費完全治癒（氣血 / 靈力 全滿並解毒）', () => ui.world.healAtNpc(), { class: 'lineage-btn primary wide' }),
       h('hr'), h('div', { class: 'muted', text: '冒險指引' }), this.guideEl);
   }
 
@@ -50,11 +51,81 @@ export class NpcWindow extends FloatingWindow {
 
   render() {
     const { vitals: v, buffs } = this.ui.state;
-    setText(this.stateEl, `HP ${fmt(v.hp)} / ${fmt(v.maxHp)}　MP ${fmt(v.mp)} / ${fmt(v.maxMp)}`);
+    setText(this.stateEl, `氣血 ${fmt(v.hp)} / ${fmt(v.maxHp)}　靈力 ${fmt(v.mp)} / ${fmt(v.maxMp)}`);
     const poisoned = buffs.some((b) => b.id === 'debuff_poison');
     setText(this.poisonEl, poisoned ? '你中毒了！' : '目前沒有中毒。');
     this.poisonEl.className = poisoned ? 'text-danger' : 'muted';
     setText(this.guideEl, guideFor(v.level));
+  }
+}
+
+export class QuestNpcWindow extends FloatingWindow {
+  constructor(ui) {
+    super(ui, { id: 'quest-npc', title: '對話', width: 420, position: centerLeft });
+  }
+
+  setNpc(payload) { this.payload = payload; }
+
+  render() {
+    const { npcId, quest } = this.payload;
+    const { ui } = this;
+    const def = ui.data.npcs.get(npcId);
+    setText(this.titleEl, npcTitle(def));
+    const controls = [];
+    if (quest?.state === 'available') controls.push(button('接取任務', () => ui.world.acceptQuest(quest.id),
+      { class: 'lineage-btn primary' }));
+    if (quest?.state === 'ready') controls.push(button('回報並領獎', () => ui.world.completeQuest(quest.id),
+      { class: 'lineage-btn primary' }));
+    if (def.type === 'teleport' && quest?.state !== 'ready') {
+      const ready = ui.state.vitals.level >= 15;
+      controls.push(button(ready ? '傳送至幽冥洞口' : 'Lv.15 開啟傳送',
+        () => ui.world.useTeleporter(), { class: 'lineage-btn primary', disabled: !ready }));
+    }
+    this.body.replaceChildren(
+      quest ? h('strong', { class: 'text-gold', text: quest.name }) : h('p', { class: 'muted', text: def.title }),
+      h('p', { class: 'npc-line', text: quest?.text ?? def.dialogue }), ...controls,
+    );
+    if (npcId === 'npc_archivist') this.body.append(h('hr'), this.#buildLore());
+  }
+
+  #buildLore() {
+    const panel = h('div', { class: 'lore-panel', 'aria-label': '藏經閣問答' });
+    const result = h('div', { class: 'lore-results' });
+    const answer = h('p', { class: 'lore-answer', 'aria-live': 'polite' });
+    const category = h('select', { 'aria-label': '問題分類' },
+      ...LORE_CATEGORIES.map(label => h('option', { value: label, text: label })));
+    const search = h('input', { type: 'search', placeholder: '搜尋問題、妖獸或道具', 'aria-label': '搜尋藏經閣' });
+    const display = (question, text) => answer.replaceChildren(h('strong', { text: question }), h('span', { text }));
+    const row = page => button(page.question, () => display(page.question, page.answer), { class: 'lineage-btn lore-question' });
+    const lookup = () => {
+      const term = search.value.trim().toLocaleLowerCase();
+      const matches = text => text.toLocaleLowerCase().includes(term);
+      const pages = term ? LORE.filter(page => matches([page.question, page.keywords, page.answer].join(' '))) :
+        LORE.filter(page => page.category === category.value);
+      const found = [...pages];
+      if (term) {
+        const data = this.ui.data;
+        for (const mob of data.monsters.values()) {
+          if (!matches(mob.name)) continue;
+          const drops = mob.drops.map(drop => data.item(drop.itemId)?.name).filter(Boolean);
+          found.push({ question: mob.name, answer: `Lv.${mob.level}・${ZONE_LABELS[mob.zone] ?? mob.zone}。掉落：${[...new Set(drops)].join('、') || '靈石'}。` });
+        }
+        for (const item of data.items.values()) {
+          if (!matches(item.name)) continue;
+          found.push({ question: item.name, answer: summaryOf(item) });
+        }
+      }
+      result.replaceChildren(...found.map(row));
+      answer.replaceChildren();
+      if (!found.length) result.append(h('p', { class: 'muted', text: '找不到相關內容。可以改用分類查詢。' }),
+        button('瀏覽分類', () => { search.value = ''; lookup(); category.focus(); }));
+    };
+    search.addEventListener('input', lookup);
+    category.addEventListener('change', () => { search.value = ''; lookup(); });
+    panel.append(button('我現在該做什麼？', () => display('墨懷簡的建議', this.ui.world.getAdvice())),
+      h('div', { class: 'lore-search' }, search, category), result, answer);
+    lookup();
+    return panel;
   }
 }
 
@@ -69,14 +140,14 @@ export class ShopWindow extends FloatingWindow {
     super(ui, { id: 'shop', title: '商店', width: 420, position: centerLeft });
     this.lineEl = h('p', { class: 'npc-line' });
     this.list = h('div', { class: 'shop-list' });
-    this.tabs = tabs(['購買商品', '出售背包物品'], (index) => {
+    this.tabs = tabs(['購買商品', '出售儲物袋物品'], (index) => {
       this.#tab = index;
       this.list.scrollTop = 0;
       this.#rebuild();
     });
     this.adenaEl = h('span', { class: 'num text-gold' });
     this.body.append(this.lineEl, this.tabs.el, this.list,
-      h('div', { class: 'window-toolbar' }, h('span', { text: '持有天幣' }), this.adenaEl));
+      h('div', { class: 'window-toolbar' }, h('span', { text: '持有靈石' }), this.adenaEl));
   }
 
   setNpc({ npcId, shopItems }) {
@@ -102,7 +173,7 @@ export class ShopWindow extends FloatingWindow {
       return;
     }
     const rows = this.ui.state.inventory.filter(Boolean).map((entry) => this.#sellRow(entry));
-    this.list.replaceChildren(...(rows.length ? rows : [h('p', { class: 'muted empty', text: '背包裡沒有物品。' })]));
+    this.list.replaceChildren(...(rows.length ? rows : [h('p', { class: 'muted empty', text: '儲物袋裡沒有物品。' })]));
   }
 
   #row(def, title, note, noteClass, tooltipEntry, actions) {
@@ -115,8 +186,7 @@ export class ShopWindow extends FloatingWindow {
 
   #buyRow(def) {
     const { ui } = this;
-    const usable = canUse(def, ui.state.classId);
-    const note = usable ? summaryOf(def) : `${summaryOf(def)}　限定：${classLimitText(def)}`;
+    const note = summaryOf(def);
     const buttons = (isEquipment(def) ? [1] : [1, 10, 50]).map((qty) => ({
       qty,
       el: button(isEquipment(def) ? '購買' : `×${qty}`, () => ui.world.buy(def.id, qty)),
@@ -155,16 +225,16 @@ export class ShopWindow extends FloatingWindow {
   }
 }
 
-// ---- 古老石碑 ----
+// ---- 問道碑 ----
 
 export class MonolithWindow extends FloatingWindow {
   #tab = 0;
 
   constructor(ui) {
-    super(ui, { id: 'monolith', title: '古老存檔石碑', width: 460, position: centerLeft });
+    super(ui, { id: 'monolith', title: '問道碑', width: 460, position: centerLeft });
     this.lineEl = h('p', { class: 'npc-line' });
     this.content = h('div', { class: 'monolith-content' });
-    this.tabs = tabs(['存檔管理', '冒險戰績', '隱藏之谷圖鑑'], (index) => {
+    this.tabs = tabs(['存檔管理', '冒險戰績', '初霞鎮圖鑑'], (index) => {
       this.#tab = index;
       this.content.replaceChildren(...[this.#saveTab, this.#statsTab, this.#bestiaryTab][index].call(this));
     });
@@ -249,9 +319,9 @@ export class MonolithWindow extends FloatingWindow {
       ['總遊玩時長', fmtDuration(log.playTimeSec)],
       ['總擊殺怪物', fmt(log.monstersKilled)],
       ['Boss 擊殺次數', fmt(log.bossKilled)],
-      ['最高強化紀錄', `+${log.maxEnchantReached ?? 0}`],
-      ['累積爆裝次數', fmt(log.itemsBroken)],
-      ['累積獲得天幣', fmt(log.adenaEarned)],
+      ['最高祭煉紀錄', `+${log.maxEnchantReached ?? 0}`],
+      ['累積法寶崩碎次數', fmt(log.itemsBroken)],
+      ['累積獲得靈石', fmt(log.adenaEarned)],
     ].map(([label, value]) => h('div', { class: 'stat-row' }, h('span', { text: label }), h('span', { class: 'num', text: value })));
   }
 

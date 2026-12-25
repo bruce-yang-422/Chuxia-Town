@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" width="960" height="380" role="img" aria-label="六階符籙配色，由低到高為黃、紅、藍、銀、金、紫">
+<defs>
+<radialGradient id="g0"><stop offset="0" stop-color="#E3B94A" stop-opacity="0"/><stop offset="1" stop-color="#E3B94A" stop-opacity="0"/></radialGradient>
+<radialGradient id="g1"><stop offset="0" stop-color="#B8322A" stop-opacity="0.35"/><stop offset="1" stop-color="#B8322A" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2"><stop offset="0" stop-color="#2C5FA8" stop-opacity="0.45"/><stop offset="1" stop-color="#2C5FA8" stop-opacity="0"/></radialGradient>
+<radialGradient id="g3"><stop offset="0" stop-color="#C9D1DB" stop-opacity="0.5"/><stop offset="1" stop-color="#C9D1DB" stop-opacity="0"/></radialGradient>
+<radialGradient id="g4"><stop offset="0" stop-color="#F4C430" stop-opacity="0.65"/><stop offset="1" stop-color="#F4C430" stop-opacity="0"/></radialGradient>
+<radialGradient id="g5"><stop offset="0" stop-color="#6A2FA0" stop-opacity="0.8"/><stop offset="1" stop-color="#6A2FA0" stop-opacity="0"/></radialGradient>
+</defs><rect width="960" height="380" rx="12" fill="#12181C"/>
+<ellipse cx="80" cy="150" rx="78" ry="140" fill="url(#g0)"/>
+<g transform="translate(38 40)"><path d="M0 0H84V204L73 212 63 205 52 213 42 206 31 213 21 205 10 212 0 204Z" fill="#E3B94A" stroke="#8A6420" stroke-width="3"/>
+<g fill="none" stroke="#A32618" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M42 20V36M24 36H60M30 48H54V64H30ZM42 64V84"/><path d="M24 84C62 80 62 100 40 102S22 120 44 122 64 138 42 142V158"/></g>
+<circle cx="42.0" cy="178" r="3.2" fill="#A32618"/>
+</g>
+<g font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" text-anchor="middle"><text x="80" y="300" font-size="22" font-weight="700" fill="#F3EBD8">黃符</text><text x="80" y="325" font-size="15" fill="#C5CCD0">畫符一階</text><text x="80" y="348" font-size="14" fill="#9FB0B8">無光效</text></g>
+<path d="M155 288l8 6-8 6" fill="none" stroke="#C9A85A" stroke-width="2.5"/>
+<ellipse cx="240" cy="150" rx="78" ry="140" fill="url(#g1)"/>
+<g transform="translate(198 40)"><path d="M0 0H84V204L73 212 63 205 52 213 42 206 31 213 21 205 10 212 0 204Z" fill="#B8322A" stroke="#6E1712" stroke-width="3"/>
+<g fill="none" stroke="#F6D98A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M42 20V36M24 36H60M30 48H54V64H30ZM42 64V84"/><path d="M24 84C62 80 62 100 40 102S22 120 44 122 64 138 42 142V158"/></g>
+<circle cx="37.5" cy="178" r="3.2" fill="#F6D98A"/>
+<circle cx="46.5" cy="178" r="3.2" fill="#F6D98A"/>
+</g>
+<g font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" text-anchor="middle"><text x="240" y="300" font-size="22" font-weight="700" fill="#F3EBD8">紅符</text><text x="240" y="325" font-size="15" fill="#C5CCD0">畫符二～三階</text><text x="240" y="348" font-size="14" fill="#9FB0B8">火星微光</text></g>
+<path d="M315 288l8 6-8 6" fill="none" stroke="#C9A85A" stroke-width="2.5"/>
+<ellipse cx="400" cy="150" rx="78" ry="140" fill="url(#g2)"/>
+<g transform="translate(358 40)"><path d="M0 0H84V204L73 212 63 205 52 213 42 206 31 213 21 205 10 212 0 204Z" fill="#2C5FA8" stroke="#163563" stroke-width="3"/>
+<g fill="none" stroke="#DCEBFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M42 20V36M24 36H60M30 48H54V64H30ZM42 64V84"/><path d="M24 84C62 80 62 100 40 102S22 120 44 122 64 138 42 142V158"/></g>
+<circle cx="33.0" cy="178" r="3.2" fill="#DCEBFF"/>
+<circle cx="42.0" cy="178" r="3.2" fill="#DCEBFF"/>
+<circle cx="51.0" cy="178" r="3.2" fill="#DCEBFF"/>
+</g>
+<g font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" text-anchor="middle"><text x="400" y="300" font-size="22" font-weight="700" fill="#F3EBD8">藍符</text><text x="400" y="325" font-size="15" fill="#C5CCD0">畫符四～五階</text><text x="400" y="348" font-size="14" fill="#9FB0B8">水波流光</text></g>
+<path d="M475 288l8 6-8 6" fill="none" stroke="#C9A85A" stroke-width="2.5"/>
+<ellipse cx="560" cy="150" rx="78" ry="140" fill="url(#g3)"/>
+<g transform="translate(518 40)"><path d="M0 0H84V204L73 212 63 205 52 213 42 206 31 213 21 205 10 212 0 204Z" fill="#C9D1DB" stroke="#6F7C8D" stroke-width="3"/>
+<rect x="7" y="7" width="70" height="188" fill="none" stroke="#6F7C8D" stroke-width="1.5"/>
+<g fill="none" stroke="#23324A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M42 20V36M24 36H60M30 48H54V64H30ZM42 64V84"/><path d="M24 84C62 80 62 100 40 102S22 120 44 122 64 138 42 142V158"/></g>
+<circle cx="28.5" cy="178" r="3.2" fill="#23324A"/>
+<circle cx="37.5" cy="178" r="3.2" fill="#23324A"/>
+<circle cx="46.5" cy="178" r="3.2" fill="#23324A"/>
+<circle cx="55.5" cy="178" r="3.2" fill="#23324A"/>
+</g>
+<g font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" text-anchor="middle"><text x="560" y="300" font-size="22" font-weight="700" fill="#F3EBD8">銀符</text><text x="560" y="325" font-size="15" fill="#C5CCD0">畫符六～七階</text><text x="560" y="348" font-size="14" fill="#9FB0B8">冷白月輝</text></g>
+<path d="M635 288l8 6-8 6" fill="none" stroke="#C9A85A" stroke-width="2.5"/>
+<ellipse cx="720" cy="150" rx="78" ry="140" fill="url(#g4)"/>
+<g transform="translate(678 40)"><path d="M0 0H84V204L73 212 63 205 52 213 42 206 31 213 21 205 10 212 0 204Z" fill="#F4C430" stroke="#FFF2B0" stroke-width="3"/>
+<rect x="7" y="7" width="70" height="188" fill="none" stroke="#5A1208" stroke-width="1.5"/>
+<g fill="none" stroke="#5A1208" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M42 20V36M24 36H60M30 48H54V64H30ZM42 64V84"/><path d="M24 84C62 80 62 100 40 102S22 120 44 122 64 138 42 142V158"/></g>
+<circle cx="24.0" cy="178" r="3.2" fill="#5A1208"/>
+<circle cx="33.0" cy="178" r="3.2" fill="#5A1208"/>
+<circle cx="42.0" cy="178" r="3.2" fill="#5A1208"/>
+<circle cx="51.0" cy="178" r="3.2" fill="#5A1208"/>
+<circle cx="60.0" cy="178" r="3.2" fill="#5A1208"/>
+</g>
+<g font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" text-anchor="middle"><text x="720" y="300" font-size="22" font-weight="700" fill="#F3EBD8">金符</text><text x="720" y="325" font-size="15" fill="#C5CCD0">畫符八階</text><text x="720" y="348" font-size="14" fill="#9FB0B8">金芒環繞</text></g>
+<path d="M795 288l8 6-8 6" fill="none" stroke="#C9A85A" stroke-width="2.5"/>
+<ellipse cx="880" cy="150" rx="78" ry="140" fill="url(#g5)"/>
+<g transform="translate(838 40)"><path d="M0 0H84V204L73 212 63 205 52 213 42 206 31 213 21 205 10 212 0 204Z" fill="#6A2FA0" stroke="#D9B3FF" stroke-width="3"/>
+<rect x="7" y="7" width="70" height="188" fill="none" stroke="#D9B3FF" stroke-width="1.5"/>
+<path d="M12 12h12M12 12v12M72 12h-12M72 12v12M12 190h12M12 190v-12M72 190h-12M72 190v-12" stroke="#FFE08A" stroke-width="3" fill="none"/>
+<g fill="none" stroke="#FFE08A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M42 20V36M24 36H60M30 48H54V64H30ZM42 64V84"/><path d="M24 84C62 80 62 100 40 102S22 120 44 122 64 138 42 142V158"/></g>
+<circle cx="19.5" cy="178" r="3.2" fill="#FFE08A"/>
+<circle cx="28.5" cy="178" r="3.2" fill="#FFE08A"/>
+<circle cx="37.5" cy="178" r="3.2" fill="#FFE08A"/>
+<circle cx="46.5" cy="178" r="3.2" fill="#FFE08A"/>
+<circle cx="55.5" cy="178" r="3.2" fill="#FFE08A"/>
+<circle cx="64.5" cy="178" r="3.2" fill="#FFE08A"/>
+</g>
+<g font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" text-anchor="middle"><text x="880" y="300" font-size="22" font-weight="700" fill="#F3EBD8">紫符</text><text x="880" y="325" font-size="15" fill="#C5CCD0">畫符九階</text><text x="880" y="348" font-size="14" fill="#9FB0B8">紫氣與雷紋</text></g>
+</svg>

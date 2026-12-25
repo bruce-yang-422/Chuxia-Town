@@ -2,26 +2,19 @@
 
 import { h, button, fmt, fmtDuration, icon } from './dom.js';
 
-const DEFAULT_NAME = '亞丁勇者';
+const DEFAULT_NAME = '初霞散修';
 const MAX_NAME = 12;
 const DEATH_DELAY_MS = 900;
-
-// 能力條為 1～5 的相對值，對應 code_artifact.md 4.2 的職業定位
-const CLASS_CARDS = [
-  { id: 'knight', role: '高血高防的前排劍士', bars: { 體力: 5, 攻速: 3, 射程: 1 } },
-  { id: 'elf', role: '遠程拉打的風箏射手', bars: { 體力: 3, 攻速: 4, 射程: 5 } },
-  { id: 'mage', role: '以火球橫掃怪群的施法者', bars: { 體力: 2, 攻速: 2, 射程: 5 } },
-];
 
 const HELP_ROWS = [
   ['左鍵', '移動／攻擊／對話／撿取，按住地面持續移動'],
   ['滾輪', '在遊戲畫面放大或縮小視角'],
-  ['1～8（F5～F10）', '使用快捷列，按住可連續喝水'],
+  ['1～8（F5～F10）', '使用快捷列，按住可連續服丹'],
   ['Space', '攻擊最近的怪物'],
   ['F', '撿取腳邊物品'],
-  ['I・E・C・K', '背包・裝備・屬性・技能'],
+  ['I・E・C・K', '儲物袋・裝備・屬性・技能'],
   ['M・H', '放大小地圖・操作說明'],
-  ['ESC', '取消強化、關閉視窗、開啟系統選單'],
+  ['ESC', '取消祭煉、關閉視窗、開啟系統選單'],
 ];
 
 export class ModalUI {
@@ -99,7 +92,7 @@ export class ModalUI {
           box && h('label', { class: 'check-row' }, box, h('span', { text: checkbox })),
           h('div', { class: 'button-row center' },
             button(okText, accept, { class: `lineage-btn ${danger ? 'danger' : 'primary'}` }),
-            // 預設焦點放在取消，避免連按 Enter 直接爆裝
+            // 預設焦點放在取消，避免連按 Enter 直接法寶崩碎
             button('取消', () => this.close(id), { 'data-autofocus': true })),
         ].filter(Boolean),
       });
@@ -116,8 +109,8 @@ export class ModalUI {
     const content = h('div', { class: 'title-content' });
     const screen = h('div', { class: 'title-screen' },
       logo
-        ? h('img', { class: 'title-logo', src: logo, alt: '隱藏之谷 Hidden Valley' })
-        : h('h1', { class: 'title-text' }, '隱藏之谷', h('small', { text: 'HIDDEN VALLEY' })),
+        ? h('img', { class: 'title-logo', src: logo, alt: '初霞鎮 Chuxia Town' })
+        : h('h1', { class: 'title-text' }, '初霞鎮', h('small', { text: 'CHUXIA TOWN' })),
       content);
     this.#push({ id: 'title', el: screen, closable: false, pauses: true });
 
@@ -144,8 +137,8 @@ export class ModalUI {
       h('div', { class: 'save-summary' }, this.#portrait(summary.classId),
         h('div', {},
           h('strong', { class: 'text-gold', text: summary.name }),
-          h('div', { text: `${this.#ui.data.classes.get(summary.classId)?.name ?? ''}　Lv.${summary.level}` }),
-          h('div', { class: 'muted num', text: `${summary.zoneName}・${fmt(summary.adena)} 天幣` }))),
+          h('div', { text: `${this.#ui.data.classes.get(summary.classId)?.name ?? ''}　${summary.realm} Lv.${summary.level}` }),
+          h('div', { class: 'muted num', text: `${summary.zoneName}・${fmt(summary.adena)} 靈石` }))),
       message,
       button('繼續冒險', resume, { class: 'lineage-btn primary wide large', 'data-autofocus': true }),
       button('建立新角色', () => {
@@ -154,18 +147,6 @@ export class ModalUI {
   }
 
   #createPanel({ status }, onBack = null) {
-    let classId = CLASS_CARDS[0].id;
-    const cards = CLASS_CARDS.map((card) => this.#classCard(card, () => select(card.id)));
-    const select = (id) => {
-      classId = id;
-      cards.forEach((el) => {
-        const on = el.dataset.classId === id;
-        el.classList.toggle('active', on);
-        el.setAttribute('aria-pressed', String(on));
-      });
-    };
-    select(classId);
-
     const input = h('input', { type: 'text', maxlength: MAX_NAME, value: DEFAULT_NAME, id: 'char-name', autocomplete: 'off' });
     const submit = async (e) => {
       e.preventDefault();
@@ -177,28 +158,16 @@ export class ModalUI {
         });
         if (!ok) return;
       }
-      this.#ui.session.start({ isNew: true, player: this.#ui.world.newGame({ name, classId }) });
+      this.#ui.session.start({ isNew: true, player: this.#ui.world.newGame({ name }) });
     };
 
     return h('form', { class: 'lineage-panel create-panel', onSubmit: submit },
       status === 'corrupt' && h('p', { class: 'notice', text: '先前的存檔無法讀取，已保留一份備份。請建立新角色繼續冒險。' }),
-      h('div', { class: 'name-row' }, h('label', { for: 'char-name', text: '角色名稱' }), input),
-      h('div', { class: 'class-cards' }, ...cards),
+      h('div', { class: 'name-row' }, h('label', { for: 'char-name', text: '道號' }), input),
+      h('p', { class: 'novice-note', text: '外門弟子，先試試各種兵器，離鎮後再拜師。' }),
       h('div', { class: 'button-row center' },
-        h('button', { type: 'submit', class: 'lineage-btn primary large', text: '踏入隱藏之谷' }),
+        h('button', { type: 'submit', class: 'lineage-btn primary large', text: '踏入初霞鎮' }),
         onBack && button('返回', onBack)));
-  }
-
-  #classCard({ id, role, bars }, onSelect) {
-    const def = this.#ui.data.classes.get(id);
-    return h('button', { type: 'button', class: 'class-card', dataset: { classId: id }, onClick: onSelect },
-      this.#portrait(id),
-      h('strong', { text: def?.name ?? id }),
-      h('span', { class: 'muted', text: role }),
-      ...Object.entries(bars).map(([label, value]) => h('span', { class: 'ability' },
-        h('span', { text: label }),
-        h('span', { class: 'ability-track' }, h('span', { class: 'ability-fill', style: `width:${value * 20}%` })))),
-      h('span', { class: 'class-skills' }, ...this.#ui.data.skillsOf(id).map((s) => icon(this.#ui.assets, s.id, s.name))));
   }
 
   // ---- 死亡 ----
@@ -212,9 +181,9 @@ export class ModalUI {
       pauses: false,
       content: [
         killerName && h('p', { text: `擊倒你的是：${killerName}` }),
-        expLost > 0 && h('p', { class: 'text-danger num', text: `損失經驗值 ${fmt(expLost)}（當前等級的 5%）` }),
-        h('p', { class: 'muted', text: '不會降級，裝備與天幣都還在。' }),
-        button('返回中央村莊復活', () => {
+        expLost > 0 && h('p', { class: 'text-danger num', text: `損失修為值 ${fmt(expLost)}（當前等級的 5%）` }),
+        h('p', { class: 'muted', text: '不會降級，裝備與靈石都還在。' }),
+        button('返回初霞鎮復活', () => {
           this.close('death');
           document.documentElement.classList.remove('is-dead');
           this.#ui.input.revive();
@@ -228,29 +197,29 @@ export class ModalUI {
 
   #showVictory(log) {
     const honors = [
-      (log.itemsBroken ?? 0) >= 3 && '鋼鐵心臟衝裝王',
-      log.deaths === 0 && '不死戰神',
-      log.playTimeSec < 35 * 60 && '速通劍聖',
+      (log.itemsBroken ?? 0) >= 3 && '百煉不退',
+      log.deaths === 0 && '無傷踏關',
+      log.playTimeSec < 35 * 60 && '疾行入門',
     ].filter(Boolean);
     const rows = [
       ['通關耗時', fmtDuration(log.playTimeSec)],
       ['等級', `Lv.${this.#ui.state.vitals.level}`],
-      ['最高強化', `+${log.maxEnchantReached ?? 0}`],
+      ['最高祭煉', `+${log.maxEnchantReached ?? 0}`],
       ['擊殺怪物', fmt(log.monstersKilled)],
-      ['爆裝次數', fmt(log.itemsBroken)],
-      ['累積獲得天幣', fmt(log.adenaEarned)],
+      ['法寶崩碎次數', fmt(log.itemsBroken)],
+      ['累積獲得靈石', fmt(log.adenaEarned)],
     ];
     this.open({
       id: 'victory',
-      title: '隱藏之谷的守護者',
+      title: '雲岫宗內門之路',
       className: 'modal-victory',
       content: [
-        h('div', { class: 'victory-emblem' }, icon(this.#ui.assets, 'item_guardian_emblem', '徽章')),
-        h('div', { class: 'honors' }, ...(honors.length ? honors : ['隱藏之谷勇者']).map((text) => h('span', { text }))),
+        h('div', { class: 'victory-emblem' }, icon(this.#ui.assets, 'item_guardian_emblem', '薦令')),
+        h('div', { class: 'honors' }, ...(honors.length ? honors : ['初霞試煉已成']).map((text) => h('span', { text }))),
         ...rows.map(([label, value]) => h('div', { class: 'stat-row' }, h('span', { text: label }), h('span', { class: 'num', text: value }))),
         h('div', { class: 'button-row center' },
           button('繼續探索（挑戰全套 +9）', () => this.close('victory'), { class: 'lineage-btn primary', 'data-autofocus': true }),
-          button('返回標題開新職業', () => this.#leave())),
+          button('返回標題', () => this.#leave())),
       ],
     });
   }
@@ -270,8 +239,9 @@ export class ModalUI {
       content: [
         ...HELP_ROWS.map(([key, text]) => h('div', { class: 'help-row' }, h('kbd', { text: key }), h('span', { text }))),
         h('hr'),
-        h('p', { text: '雙擊武卷或防卷，再點選裝備即可強化。武器 +6、防具 +4 以內必定成功，超過後失敗會讓裝備永久消失。' }),
-        h('p', { text: '在商店開啟時，右鍵點背包物品可以直接賣出。' }),
+        h('p', { text: '雙擊煉器符或鍛寶符，再點選法器或護具。法器 +6、護具 +4 以內必定成功，超過安定值失敗時法寶崩碎。' }),
+        h('p', { text: '找葉迎舟接取新手任務。左上角顯示進度，小地圖金圈指出目標。' }),
+        h('p', { text: '在商店開啟時，右鍵點儲物袋物品可以直接賣出。' }),
         h('div', { class: 'button-row center' }, button('關閉', () => this.close('help'), { 'data-autofocus': true })),
       ],
     });
@@ -295,7 +265,7 @@ export class ModalUI {
       bgmBtn.textContent = bgmLabel();
     }, { class: 'lineage-btn wide' });
 
-    const info = world.getMusicInfo?.() ?? { title: '隱藏之谷序曲', subtitle: '自動切換', manualTrackId: null, tracks: [] };
+    const info = world.getMusicInfo?.() ?? { title: '雲岫初霞', subtitle: '自動切換', manualTrackId: null, tracks: [] };
     const nowPlaying = h('div', { class: 'audio-now-playing', text: `♪ ${info.title}（${info.subtitle}）` });
     const unsubTrack = bus.on('music:change', (next) => {
       nowPlaying.textContent = `♪ ${next.title}（${next.subtitle}）`;

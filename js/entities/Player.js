@@ -1,10 +1,10 @@
 import Entity from './Entity.js';
-import { CLASSES, EXP_TO_NEXT, MAX_LEVEL, STAT_KEYS } from '../data/classes.js';
-import { ITEMS, EQUIPMENT_SLOTS } from '../data/items.js';
+import { CLASSES, EXP_TO_NEXT, MAX_LEVEL, STAT_KEYS, realmOf } from '../data/classes.js';
+import { ITEMS, EQUIPMENT_SLOTS, STAFF_STRIKE, UNARMED, WEAPON_TYPES } from '../data/items.js';
 import { VILLAGE_SPAWN } from '../data/mapData.js';
 import { clamp } from '../core/IsoMath.js';
 
-export const DEFAULT_NAME = '亞丁勇者';
+export const DEFAULT_NAME = '初霞散修';
 
 export function createStatsLog() {
   return { playTimeSec: 0, monstersKilled: 0, bossKilled: 0, maxEnchantReached: 0,
@@ -20,8 +20,9 @@ export class Player extends Entity {
   attackCooldown = 0;
   cooldowns = new Map();
   nextUid = 1;
+  quests = { completed: [], active: null };
 
-  constructor({ name = DEFAULT_NAME, classId = 'knight' } = {}) {
+  constructor({ name = DEFAULT_NAME, classId = 'novice' } = {}) {
     if (!Object.hasOwn(CLASSES, classId)) throw new RangeError('Unknown class: ' + classId);
     const vocation = CLASSES[classId];
     const safeName = Array.from(String(name).replace(/[\u0000-\u001f\u007f]/gu, '').trim()).slice(0, 12).join('');
@@ -57,13 +58,18 @@ export class Player extends Entity {
       for (const key of STAT_KEYS) totals[key] += item.bonus[key] ?? 0;
       for (const key of Object.keys(bonuses)) bonuses[key] += item.bonus[key] ?? 0;
     }
-    const growthHp = this.growthHp ?? (this.level - 1) * this.vocation.hpGrowth;
-    const growthMp = this.growthMp ?? (this.level - 1) * this.vocation.mpGrowth;
+    if (this.quests.completed.includes('q_cave')) {
+      bonuses.hp += 15;
+      bonuses.mp += 10;
+    }
+    const growthHp = (this.level - 1) * this.vocation.hpGrowth + (this.growthHp ?? 0);
+    const growthMp = (this.level - 1) * this.vocation.mpGrowth + (this.growthMp ?? 0);
+    const { multiplier } = realmOf(this.level);
     this.totalStats = totals;
     this.bonuses = bonuses;
     this.armorAC = armorAC;
-    this.maxHp = this.vocation.baseHp + growthHp + bonuses.hp;
-    this.maxMp = this.vocation.baseMp + growthMp + bonuses.mp;
+    this.maxHp = Math.floor((this.vocation.baseHp + growthHp) * multiplier) + bonuses.hp;
+    this.maxMp = Math.floor((this.vocation.baseMp + growthMp) * multiplier) + bonuses.mp;
     if (Number.isFinite(this.hp)) this.hp = Math.min(this.hp, this.maxHp);
     if (Number.isFinite(this.mp)) this.mp = Math.min(this.mp, this.maxMp);
   }
@@ -73,12 +79,17 @@ export class Player extends Entity {
   }
   get weapon() { return this.equipment.weapon ? ITEMS[this.equipment.weapon.itemId] : null; }
   get weaponEnchant() { return this.equipment.weapon?.enchant ?? 0; }
-  get dmgType() { return this.weapon?.dmgType ?? 'melee'; }
-  get attackRange() { return this.dmgType === 'ranged' ? this.vocation.attackRange : 1.5; }
-  get attackInterval() { return this.vocation.attackInterval / this.buffMultiplier('attack'); }
+  get weaponStyle() {
+    const type = this.weapon?.weaponType;
+    if (type === 'staff' && this.classId !== 'mage') return STAFF_STRIKE;
+    return WEAPON_TYPES[type] ?? UNARMED;
+  }
+  get dmgType() { return this.weaponStyle.dmgType; }
+  get attackRange() { return this.weaponStyle.range; }
+  get attackInterval() { return this.weaponStyle.interval / this.buffMultiplier('attack'); }
   get moveSpeed() { return 3.2 * (1 + this.bonuses.moveSpeedPct / 100) * this.buffMultiplier('movement'); }
   get expToNext() { return EXP_TO_NEXT[this.level]; }
-  get nameColor() { return this.lawful >= 10000 ? '#3388ff' : this.lawful >= 1000 ? '#80c8ff' : '#ffffff'; }
+  get nameColor() { return this.lawful >= 10000 ? '#b3df98' : this.lawful >= 1000 ? '#79dac3' : '#ffffff'; }
   get displaySprite() { return this.buffs.has('buff_polymorph') ? this.polymorphSprite ?? 'poly_death_knight' : this.spriteId; }
   get magicMultiplier() { return 1 + this.totalStats.int * 0.06; }
   get hpRegen() { return Math.floor(this.totalStats.con * 0.25) + this.bonuses.hpRegen; }
@@ -86,7 +97,7 @@ export class Player extends Entity {
 
   getVitals() {
     const { hp, maxHp, mp, maxMp, exp, expToNext, level, ac, adena, lawful, x, y } = this;
-    return { hp, maxHp, mp, maxMp, exp, expToNext, level, ac, adena, lawful, x: Math.round(x), y: Math.round(y) };
+    return { hp, maxHp, mp, maxMp, exp, expToNext, level, ac, adena, lawful, realm: realmOf(level).label, x: Math.round(x), y: Math.round(y) };
   }
 
   gainExperience(amount) {
@@ -95,20 +106,20 @@ export class Player extends Entity {
     this.exp += amount;
     while (this.level < MAX_LEVEL && this.exp >= this.expToNext) {
       this.exp -= this.expToNext;
-      this.growthHp = (this.growthHp ?? (this.level - 1) * this.vocation.hpGrowth) +
-        this.vocation.hpGrowth + Math.floor((this.totalStats.con - this.vocation.baseStats.con) / 2);
-      this.growthMp = (this.growthMp ?? (this.level - 1) * this.vocation.mpGrowth) +
-        this.vocation.mpGrowth + Math.floor((this.totalStats.wis - this.vocation.baseStats.wis) / 2);
+      this.growthHp = (this.growthHp ?? 0) + Math.floor((this.totalStats.con - this.vocation.baseStats.con) / 2) * 2 / 7;
+      this.growthMp = (this.growthMp ?? 0) + Math.floor((this.totalStats.wis - this.vocation.baseStats.wis) / 2) * 2 / 7;
       this.level++;
-      if (this.level % 3 === 0) this.freeStatPoints++;
-      levels.push({ newLevel: this.level, freeStatPoints: this.freeStatPoints });
+      if (this.level % 10 === 0) this.freeStatPoints++;
+      const stageUp = this.level === 26;
+      levels.push({ newLevel: this.level, freeStatPoints: this.freeStatPoints, stageUp });
     }
     if (this.level === MAX_LEVEL) this.exp = 0;
     if (levels.length) {
       const { maxHp, maxMp } = this;
       this.refreshDerived();
-      this.hp += this.maxHp - maxHp;
-      this.mp += this.maxMp - maxMp;
+      const stageUp = levels.some(level => level.stageUp);
+      this.hp = stageUp ? this.maxHp : this.hp + this.maxHp - maxHp;
+      this.mp = stageUp ? this.maxMp : this.mp + this.maxMp - maxMp;
     }
     return levels;
   }
@@ -182,7 +193,8 @@ export class Player extends Entity {
       position: this.navigationStart, equipment: Object.fromEntries(Object.entries(equipment)
         .map(([slot, item]) => [slot, item && { ...item }])),
       inventory: inventory.map(item => item && { ...item }), hotbar: [...hotbar], nextUid, growthHp, growthMp,
-      polymorphSprite, buffs: Array.from(this.buffs, ([id, buff]) => ({ id, ...buff })) };
+      polymorphSprite, quests: { completed: [...this.quests.completed], active: this.quests.active && { ...this.quests.active } },
+      buffs: Array.from(this.buffs, ([id, buff]) => ({ id, ...buff })) };
   }
 
   static fromSave({ player: data, statsLog }) {
@@ -191,6 +203,7 @@ export class Player extends Entity {
       'nextUid', 'growthHp', 'growthMp', 'polymorphSprite']) {
       if (data[key] !== undefined) player[key] = data[key];
     }
+    player.quests = data.quests ?? { completed: [], active: null };
     player.stats = { ...data.stats };
     player.equipment = Object.fromEntries(EQUIPMENT_SLOTS.map(slot => [
       slot, data.equipment[slot] ? { ...data.equipment[slot] } : null,

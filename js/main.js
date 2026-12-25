@@ -121,10 +121,10 @@ function createUi(world) {
       EventBus.emit('game:started', { isNew, player });
       EventBus.emit('log:push', {
         type: 'info',
-        text: isNew ? `歡迎來到隱藏之谷，${player.name}。` : `歡迎回來，${player.name}。`,
+        text: isNew ? `歡迎來到初霞鎮，${player.name}。` : `歡迎回來，${player.name}。`,
       });
       if (isNew) {
-        EventBus.emit('log:push', { type: 'exp', text: '從南門走出村莊，先找稻草人練習吧。按 H 查看操作說明。' });
+        EventBus.emit('log:push', { type: 'exp', text: '先與身旁的接引執事葉迎舟對話。按 H 查看操作說明。' });
       }
     },
     toTitle() {

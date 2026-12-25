@@ -1,14 +1,17 @@
 import { clamp, distance, gridDistance, randInt } from '../core/IsoMath.js';
-import { SKILLS } from '../data/skills.js';
+import { skillForClass } from '../data/skills.js';
+import { WEAPON_TYPES } from '../data/items.js';
 import Projectile from '../entities/Projectile.js';
 
 const PERCENT = 100;
+const ATTACK_DURATIONS = { sword: 0.46, blade: 0.6, spear: 0.46, halberd: 0.52,
+  bow: 0.52, crossbow: 0.52, hidden: 0.38, staff: 0.5, cast: 0.46 };
 
 export function hitChance({ type, level, targetLevel, targetAc, stat = 0, hit = 0 }) {
   if (type === 'magic') {
-    return clamp((80 + (level - targetLevel) * 2 + stat * 0.5 + hit) / PERCENT, 0.4, 0.98);
+    return clamp((80 + (level - targetLevel) * 0.6 + stat * 0.5 + hit) / PERCENT, 0.4, 0.98);
   }
-  return clamp((65 + (level - targetLevel) * 3 + targetAc * 1.5 + stat + hit) / PERCENT, 0.2, 0.95);
+  return clamp((65 + (level - targetLevel) + targetAc * 1.5 + stat + hit) / PERCENT, 0.2, 0.95);
 }
 
 export function physicalReduction(ac) { return Math.floor(Math.max(0, -ac) * 0.35); }
@@ -26,47 +29,116 @@ export class CombatSystem {
     return distance(source, target) <= range && this.world.hasLineOfSight(source, target);
   }
 
+  animatePlayer(style, limit = Infinity) {
+    const player = this.world.player;
+    if (style === 'bow' && player.weapon?.id === 'eq_wpn_crossbow') style = 'crossbow';
+    const duration = Math.min(ATTACK_DURATIONS[style] ?? 0.4, limit);
+    player.attackPose = { style, duration, weaponId: player.weapon?.id };
+    player.animate('attack', duration);
+  }
+
   attack(target) {
     const { player } = this.world;
     if (!this.canFight(target) || player.stunned || player.attackCooldown > 0 ||
         !this.inRange(player, target, player.attackRange)) return false;
     player.attackCooldown = player.attackInterval;
     player.face(target);
-    player.animate('attack', Math.min(0.4, player.attackInterval));
+    const style = player.dmgType === 'magic' ? 'cast' : player.weapon?.weaponType ?? 'unarmed';
+    this.animatePlayer(style, player.attackInterval);
     this.weaponStrike(target, player.dmgType);
     return true;
   }
 
   weaponStrike(target, type, multiplier = 1, skill = false) {
     const { player, inventory, random } = this.world;
-    const { weapon, weaponEnchant, totalStats, bonuses } = player;
+    const { weapon, weaponEnchant, totalStats, bonuses, weaponStyle } = player;
     let ammo = 0;
-    if (type === 'ranged') {
-      ammo = inventory.consume('item_arrow_silver') ? 2 + (target.data.undead ? 4 : 0) : -2;
-    }
-    const stat = type === 'ranged' ? totalStats.dex : totalStats.str;
+    if (weaponStyle.usesArrow) ammo = inventory.consume('item_arrow_silver') ? 2 + (target.data.undead ? 4 : 0) : -2;
+    const stat = totalStats[weaponStyle.stat];
     const raw = randInt(weapon?.dmgMin ?? 1, weapon?.dmgMax ?? 3, random) +
       Math.floor(stat * 0.5) + weaponEnchant + ammo + player.buffBonus('damage');
-    const result = this.roll(player, target, {
-      type, raw: raw * multiplier, stat, hit: bonuses.hit + player.buffBonus('hit'), crit: bonuses.crit,
-    });
-    if (type === 'ranged') {
-      this.world.sound('sfx_arrow');
-      this.projectile('vfx_arrow', player, target, 18, () => this.playerImpact(target, result, { skill }));
+    const damage = raw * (type === 'magic' ? player.magicMultiplier : 1) * multiplier;
+    const options = { type, raw: damage, stat, hit: bonuses.hit + player.buffBonus('hit'),
+      crit: bonuses.crit + (weaponStyle.crit ?? 0), pierceArmor: weaponStyle.pierceArmor };
+    const result = this.roll(player, target, options);
+    const impact = (hit = result) => this.playerImpact(target, hit, { skill, restoreMp: bonuses.mpDrain });
+    if (weaponStyle.hits === 2 && !skill) {
+      this.world.sound('sfx_swing');
+      if (result.isMiss || result.dmg < 2) {
+        this.projectile('vfx_throwing_knife', player, target, 22, () => impact());
+      } else {
+        const first = Math.ceil(result.dmg / 2);
+        this.projectile('vfx_throwing_knife', player, target, 22, () => impact({ ...result, dmg: first }));
+        this.projectile('vfx_throwing_knife', player, target, 16, () => impact({ ...result, dmg: result.dmg - first }));
+      }
+    } else if (type !== 'melee') {
+      const arrow = type === 'ranged';
+      this.world.sound(arrow ? 'sfx_arrow' : 'sfx_fireball');
+      const projectile = arrow ? (weaponStyle.usesArrow ? 'vfx_arrow' : 'vfx_throwing_knife') : 'vfx_energy_bolt';
+      this.projectile(projectile, player, target, arrow ? 18 : 12, () => impact());
     } else {
       this.world.sound('sfx_swing');
       this.world.effect('vfx_slash', target, 0.24);
-      this.playerImpact(target, result, { skill, restoreMp: bonuses.mpDrain });
+      const landed = impact();
+      if (landed && !skill) {
+        if (weaponStyle.cleave) this.cleave(target, options, weaponStyle);
+        if (weaponStyle.pierce) this.pierce(target, options, weaponStyle.pierce);
+        if (target.alive && !target.isBoss && weaponStyle.pullChance && random() < weaponStyle.pullChance) this.pull(target);
+      }
     }
     return result;
   }
 
-  roll(attacker, target, { type, raw, stat, hit = 0, crit = 0 }) {
+  cleave(target, options, { cleave, stunChance }) {
+    const { player, monsters, random } = this.world;
+    const enemies = monsters.filter(enemy => enemy !== target && this.canFight(enemy) &&
+      distance(enemy, target) <= 1.5 && this.inRange(player, enemy, player.attackRange + 1) &&
+      this.world.hasLineOfSight(target, enemy)).slice(0, cleave);
+    for (const enemy of enemies) {
+      const result = this.roll(player, enemy, { ...options, raw: options.raw * 0.5 });
+      this.playerImpact(enemy, result);
+    }
+    if (target.alive && random() < stunChance) {
+      const duration = target.isBoss ? 0.5 : 1;
+      target.addBuff('debuff_stun', duration);
+      this.world.effect('vfx_stun', target, duration, { follow: true, loop: true });
+    }
+  }
+
+  pierce(target, options, ratio) {
+    const { player, monsters } = this.world;
+    const length = distance(player, target);
+    if (length < 0.01) return;
+    const dx = (target.x - player.x) / length, dy = (target.y - player.y) / length;
+    const behind = monsters.filter(enemy => {
+      if (enemy === target || !this.canFight(enemy)) return false;
+      const x = enemy.x - target.x, y = enemy.y - target.y;
+      const along = x * dx + y * dy;
+      return along > 0.15 && along <= 1.5 && Math.abs(x * dy - y * dx) <= 0.52 &&
+        this.world.hasLineOfSight(player, enemy);
+    }).sort((a, b) => distance(a, target) - distance(b, target))[0];
+    if (behind) this.playerImpact(behind, this.roll(player, behind, { ...options, raw: options.raw * ratio }));
+  }
+
+  pull(target) {
+    const { player, map, monsters } = this.world;
+    const start = cellOf(target), towards = cellOf(player);
+    const x = start.x + Math.sign(towards.x - start.x), y = start.y + Math.sign(towards.y - start.y);
+    const stop = { x, y };
+    if ((x !== towards.x || y !== towards.y) && map.isWalkable(x, y) &&
+        map.getZone(x, y).zoneType !== 'safe' && this.world.hasLineOfSight(start, stop) &&
+        !monsters.some(enemy => enemy !== target && enemy.alive && distance(enemy, stop) < 0.75)) {
+      target.teleport(x, y);
+    }
+    target.addBuff('debuff_slow', 1);
+  }
+
+  roll(attacker, target, { type, raw, stat, hit = 0, crit = 0, pierceArmor = 0 }) {
     const chance = hitChance({ type, level: attacker.level, targetLevel: target.level,
       targetAc: target.ac, stat, hit });
     if (this.world.random() >= chance) return { dmg: 0, isCrit: false, isMiss: true };
     const isCrit = this.world.random() < (6 + crit) / PERCENT;
-    const reduction = type === 'magic' ? 0 : physicalReduction(target.ac);
+    const reduction = type === 'magic' ? 0 : Math.floor(physicalReduction(target.ac) * (1 - pierceArmor));
     return { dmg: Math.max(1, Math.floor(raw * (isCrit ? 1.5 : 1)) - reduction), isCrit, isMiss: false };
   }
 
@@ -137,19 +209,25 @@ export class CombatSystem {
 
   cast(skillId, target = this.world.target) {
     const { player } = this.world;
-    if (!Object.hasOwn(SKILLS, skillId)) return false;
-    const skill = SKILLS[skillId];
-    if (!player?.alive || player.stunned || player.classId !== skill.classId) return false;
+    if (!player?.alive || player.stunned) return false;
+    const skill = skillForClass(skillId, player.classId);
+    if (!skill) return false;
+    if (skill.weaponTypes && !skill.weaponTypes.includes(player.weapon?.weaponType)) {
+      const types = skill.weaponTypes.map(id => WEAPON_TYPES[id].name).join('或');
+      return this.world.fail('需要手持' + types + '。');
+    }
     if (player.level < skill.unlockLevel) return this.world.fail(skill.name + '需要 Lv.' + skill.unlockLevel + '。');
     if (player.cooldowns.has(skillId)) return false;
     if (skill.range && (!this.canFight(target) || !this.inRange(player, target, skill.range))) {
       return this.world.fail('沒有可施放技能的目標，或目標超出距離。');
     }
-    if (player.mp < skill.mpCost) return this.world.fail('MP 不足。');
+    if (player.mp < skill.mpCost) return this.world.fail('靈力不足。');
     player.mp -= skill.mpCost;
     player.cooldowns.set(skillId, skill.cooldownSec);
     if (skill.range) player.face(target);
-    player.animate('attack', 0.4);
+    const style = skillId === 'skill_shock_stun' || skillId === 'skill_triple_arrow' ?
+      player.weapon.weaponType : 'cast';
+    this.animatePlayer(style);
     switch (skillId) {
       case 'skill_shock_stun':
         if (!this.weaponStrike(target, 'melee', 1.4, true).isMiss && target.alive && this.world.random() < 0.75) {
@@ -167,6 +245,24 @@ export class CombatSystem {
       case 'skill_slow': target.addBuff('debuff_slow'); target.noteHit(this.world); break;
       case 'skill_energy_bolt': this.castMagic(target, false); break;
       case 'skill_fireball': this.castMagic(target, true); break;
+    }
+    return true;
+  }
+
+  useTalisman(item, target) {
+    const { player } = this.world;
+    if (!this.canFight(target) || !this.inRange(player, target, item.range)) {
+      return this.world.fail('符籙需要有效目標，且雙方須在安全區外與射程內。');
+    }
+    if (player.mp < item.mpCost) return this.world.fail('靈力不足。');
+    player.mp -= item.mpCost;
+    player.face(target);
+    this.animatePlayer('cast');
+    if (item.spell === 'bind') {
+      target.addBuff('debuff_slow');
+      target.noteHit(this.world);
+    } else {
+      this.castMagic(target, item.spell === 'fire');
     }
     return true;
   }
