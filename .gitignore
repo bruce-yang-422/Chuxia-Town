@@ -1,0 +1,30 @@
+# Local environment and credentials
+.env
+.env.*
+.envrc
+.envrc.*
+.npmrc
+.netrc
+.git-credentials
+*.pem
+*.key
+*.ppk
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+secrets/
+credentials.json
+service-account*.json
+
+# JavaScript dependencies and generated files
+node_modules/
+dist/
+build/
+coverage/
+.cache/
+*.log
